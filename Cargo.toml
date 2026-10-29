@@ -8,8 +8,20 @@
 name = "smart-protocol"
 version = "0.1.0"
 edition = "2021"
-description = "Generated capnp bindings for the smart-protocol contract (schema-rs)."
+description = "Generated Cap'n Proto bindings for the smart-protocol contract: one crate for the whole contract, one Cargo feature per schema family."
 license = "MIT OR Apache-2.0"
+readme = "README.md"
+repository = "https://github.com/smart-foundation/smart-protocol-rs"
+homepage = "https://github.com/smart-foundation/smart-protocol-official"
+documentation = "https://docs.rs/smart-protocol"
+keywords = ["capnp", "capnproto", "protocol", "schema", "ipc"]
+categories = ["encoding", "network-programming", "api-bindings"]
+# NOT published yet, on purpose. build.rs compiles the canonical schemas at
+# build time with the system `capnp` compiler; a crates.io build sandbox has
+# no such compiler, so a published crate could not be built by its users —
+# and `cargo install smart-cli` would fail for every user. A crate that
+# cannot be built is worse than an unpublished one. The evidence, the
+# publish order and the fix are in docs/PUBLISHING.md.
 publish = false
 
 [workspace]
