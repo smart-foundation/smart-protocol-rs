@@ -34,6 +34,10 @@
 #   CARGO_TARGET_DIR  cargo target dir (default: the crate's target/)
 #
 # Network: never. Every cargo invocation runs with --offline.
+#
+# Parallelism: every cargo build here runs with -j6 — the box's standard build
+# parallelism. The guard is WHAT gets compiled, never how many jobs run: one
+# family per build, never all 89 in one build.
 
 set -eu
 
@@ -188,7 +192,7 @@ build_paths() {
 
     # default path: from the committed request
     touch build.rs
-    if ! cargo build --offline --no-default-features --features "std,$_feature" \
+    if ! cargo build --offline -j6 --no-default-features --features "std,$_feature" \
         --message-format=json > "$WORK_DIR/build-default.json" 2> "$WORK_DIR/build-default.log"; then
         die "DEFAULT_PATH_BUILD_FAILED" "cargo build (default path) failed for $_family — see $WORK_DIR/build-default.log"
     fi
@@ -202,7 +206,7 @@ build_paths() {
 
     # codegen path: the system capnp binary, against the canonical tree
     touch build.rs
-    if ! SMART_SCHEMA_DIR="$SCHEMA_DIR" cargo build --offline --no-default-features \
+    if ! SMART_SCHEMA_DIR="$SCHEMA_DIR" cargo build --offline -j6 --no-default-features \
         --features "std,$_feature,codegen" \
         --message-format=json > "$WORK_DIR/build-codegen.json" 2> "$WORK_DIR/build-codegen.log"; then
         die "CODEGEN_PATH_BUILD_FAILED" "cargo build (codegen path) failed for $_family — see $WORK_DIR/build-codegen.log"

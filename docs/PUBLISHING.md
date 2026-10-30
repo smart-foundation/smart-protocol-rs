@@ -115,15 +115,15 @@ a schema changes. `scripts/regen-bindings.sh` fails loudly with a named cause
 ### Step 2 — build it the way a consumer will
 
 ```sh
-cargo build --offline                                   # default features: schema-network + std
-cargo build --offline --features codegen                # development path, one family
+cargo build --offline -j6                              # default features: schema-network + std
+cargo build --offline -j6 --features codegen           # development path, one family
 ```
 
 ### Step 3 — package, and look at what would be uploaded
 
 ```sh
 cargo package --list --allow-dirty     # cheap: no build
-cargo package --allow-dirty            # produces target/package/smart-protocol-0.1.0.crate
+cargo package --allow-dirty -j6        # produces target/package/smart-protocol-0.1.0.crate
 ls -l target/package/smart-protocol-0.1.0.crate         # must stay under 10485760 bytes
 tar -tzf target/package/smart-protocol-0.1.0.crate | sort
 ```
@@ -165,7 +165,7 @@ bwrap --ro-bind /usr /usr --ro-bind /lib /lib --ro-bind /lib64 /lib64 \
       --setenv PATH /tmp/pubcheck/minbin --setenv HOME /home/lufuno \
       --setenv CARGO_HOME /home/lufuno/.cargo --setenv RUSTUP_HOME /home/lufuno/.rustup \
       --chdir /tmp/pubcheck/smart-protocol-0.1.0 \
-      /bin/sh -c 'command -v capnp; cargo build --offline --target-dir /tmp/pubcheck/target'
+      /bin/sh -c 'command -v capnp; cargo build --offline -j6 --target-dir /tmp/pubcheck/target'
 ```
 
 Expected: `command -v capnp` prints nothing, and the build ends with
@@ -182,7 +182,7 @@ binary — that is the failure mode this proof exists to catch.
 
 ```sh
 cd /home/lufuno/smart/smart-protocol-rs
-cargo publish --dry-run --allow-dirty     # must exit 0
+cargo publish --dry-run --allow-dirty -j6  # must exit 0
 cargo publish                              # irreversible: claims the name
 ```
 
@@ -197,7 +197,7 @@ Verify:
 ```sh
 curl -s -H 'User-Agent: smart-protocol-release-check/1.0' \
      -o /dev/null -w '%{http_code}\n' https://crates.io/api/v1/crates/smart-protocol   # 200
-cargo install smart-protocol --version 0.1.0 --root /tmp/protocol-install               # must succeed
+cargo install smart-protocol --version 0.1.0 --root /tmp/protocol-install -j6          # must succeed
 ```
 
 ### Step 6 — switch `smart-cli-ng` to a version dependency (after the crate exists)
@@ -222,10 +222,10 @@ survives a move of the local checkout.)
 
 ```sh
 cd /home/lufuno/smart/smart-cli-ng
-cargo build --offline
-cargo package --allow-dirty
+cargo build --offline -j6
+cargo package --allow-dirty -j6
 cargo package --list --allow-dirty
-cargo publish --dry-run --allow-dirty     # the verification build must resolve
+cargo publish --dry-run --allow-dirty -j6  # the verification build must resolve
                                           # smart-protocol FROM THE REGISTRY
 cargo publish
 ```
@@ -233,7 +233,7 @@ cargo publish
 ### Step 8 — verify the install path the founder cares about
 
 ```sh
-cargo install smart-cli --root /tmp/x
+cargo install smart-cli --root /tmp/x -j6
 /tmp/x/bin/smart --version
 ```
 
@@ -243,6 +243,9 @@ cargo install smart-cli --root /tmp/x
 * `cargo publish --workspace`, `--all-features` — one crate at a time.
 * Publishing before the name check of section 1.
 * `cargo clean` — the target directory is the cache that makes the checks cheap.
+* A build other than `-j6` — the box's standard build parallelism. The guard is
+  **what** gets compiled (one family per build; never all 89 families in one
+  build), never the job count.
 
 ---
 
@@ -322,7 +325,7 @@ build exit=0
 ### 5.4 `cargo publish --dry-run`
 
 ```console
-$ cargo publish --dry-run --allow-dirty; echo "EXIT_CODE=$?"
+$ cargo publish --dry-run --allow-dirty -j6; echo "EXIT_CODE=$?"
     Updating crates.io index
    Packaging smart-protocol v0.1.0 (/home/lufuno/smart/smart-protocol-rs)
     Updating crates.io index
