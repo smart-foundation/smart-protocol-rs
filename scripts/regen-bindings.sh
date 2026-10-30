@@ -1,549 +1,291 @@
 #!/bin/sh
 #
-# regen-bindings.sh — release script for candidate fix (a): PRE-GENERATED
-# capnp bindings, committed to the repository, so the PUBLISHED crate never
-# invokes an external `capnp` compiler.
+# regen-bindings.sh — the release script of smart-protocol.
 #
-# What it does
-#   1. preflight: checks the tool triad (system `capnp` 1.4.0 + capnpc 0.27.x
-#      from Cargo.toml), the schema tree and the crate's feature map;
-#   2. inventory: maps every schema file to its `schema-*` feature, computes
-#      the transitive import graph and the feature gate each generated module
-#      needs (a module is compiled when its own family is enabled OR when an
-#      enabled family imports it, directly or transitively);
-#   3. generates the capnp bindings for EVERY schema family into the target
-#      directory, in batches, with `-j6`;
-#   4. emits the per-feature `#[cfg(feature = "schema-<family>")]` module tree
-#      that `lib.rs` would include;
-#   5. measures the tree (bytes + lines);
-#   6. prints the exact `Cargo.toml` / `build.rs` / `lib.rs` patch the
-#      follow-up change would apply — it does NOT apply it.
+# The PUBLISHED crate never runs the capnp compiler. build.rs feeds the
+# COMMITTED capnp code-generator requests (codegen/<family>_capnp.bin) to
+# capnpc::codegen::CodeGenerationCommand (public API of the capnpc crate) and
+# parses the VENDORED canonical schemas (schema/<family>.capnp). This script
+# maintains those two committed artifacts and proves the two build paths agree.
 #
-# What it does NOT do
-#   It never writes to `build.rs`, `lib.rs`, `Cargo.toml` or any tracked file.
-#   Every artifact lands under the target directory.
+#   NO ARGUMENTS  -> VERIFY ONLY. Compares every vendored schema against the
+#                    canonical tree and every committed request against a
+#                    fresh `capnp compile -o-` of that schema. Writes NOTHING.
+#   FAMILY...    -> REGENERATE exactly those families (vendored schema copy +
+#                    committed request), then PROVE that the default build path
+#                    (committed request) and the `codegen` build path (system
+#                    capnp binary) emit byte-identical Rust for them.
 #
-# Assumptions
-#   * `capnp` 1.4.0 is installed and on PATH (the crate's declared triad:
-#     capnp binary 1.4.0, capnpc crate 0.27.0, capnp runtime crate 0.27.2).
-#     A different binary version is reported but not fatal.
-#   * The canonical schema tree is the contract repo's `schema/` directory
-#     (override with $SMART_SCHEMA_DIR).
-#   * POSIX sh only; no bashisms. Builds run one crate at a time with -j6
-#     (this box OOMs on workspace-wide or all-features builds).
+# There is deliberately NO blanket mode: the capnp output for an unchanged
+# schema is byte-identical every time, so the committed artifacts stay valid
+# until a schema actually changes. Regenerating all 89 families is waste, and
+# compiling all 89 families at once is expensive — this script compiles ONE
+# family per build.
 #
 # Usage
-#   scripts/regen-bindings.sh [OUT_DIR]
-#
-#   OUT_DIR defaults to target/generated-bindings (git-ignored, never
-#   committed in this pass).
+#   scripts/regen-bindings.sh                        # verify the whole tree
+#   scripts/regen-bindings.sh network                # regenerate + prove 1 family
+#   scripts/regen-bindings.sh network types abi      # ... several, one build each
+#   scripts/regen-bindings.sh --check-paths network  # prove the paths, write nothing
 #
 # Environment
-#   SMART_SCHEMA_DIR   canonical schema tree (default: ../smart-protocol-official/schema)
-#   BATCH_SIZE         schema families per cargo invocation (default: 12)
-#   JOBS               cargo parallelism (default: 6)
-#   CARGO_TARGET_DIR   cargo target dir (default: $OUT_DIR/cargo-target)
+#   SMART_SCHEMA_DIR  canonical schema tree (default: ../smart-protocol-official/schema)
+#   CAPNP             the capnp binary (default: capnp)
+#   CARGO_TARGET_DIR  cargo target dir (default: the crate's target/)
+#
+# Network: never. Every cargo invocation runs with --offline.
 
 set -eu
 
 REPO_DIR=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
-OUT_DIR=${1:-"$REPO_DIR/target/generated-bindings"}
 SCHEMA_DIR=${SMART_SCHEMA_DIR:-"$REPO_DIR/../smart-protocol-official/schema"}
-CARGO_TARGET_DIR=${CARGO_TARGET_DIR:-"$OUT_DIR/cargo-target"}
-BATCH_SIZE=${BATCH_SIZE:-12}
-JOBS=${JOBS:-6}
-export CARGO_TARGET_DIR
+CAPNP=${CAPNP:-capnp}
+VENDOR_DIR="$REPO_DIR/schema"
+REQUEST_DIR="$REPO_DIR/codegen"
+WORK_DIR="$REPO_DIR/target/regen-bindings"
 
-BINDINGS_DIR="$OUT_DIR/bindings"
-WORK_DIR="$OUT_DIR/.work"
-CONTRACT_DIR="$OUT_DIR/contract"
-FOUNDATION="abi capability cli types"
+MODE=verify
+FAMILIES=""
 
 say() { printf '%s\n' "$*"; }
 rule() { say "------------------------------------------------------------"; }
 
-# ── 0. preflight ───────────────────────────────────────────────────────────
+# Every failure names its cause, so a red run says what to fix.
+die() {
+    printf 'FATAL [%s] %s\n' "$1" "$2" >&2
+    exit 1
+}
+
+usage() {
+    sed -n '3,35p' "$0" | sed 's/^# \{0,1\}//'
+}
+
+for arg in "$@"; do
+    case "$arg" in
+        --check-paths|--verify-only) MODE=check-paths ;;
+        -h|--help) usage; exit 0 ;;
+        -*) die "UNKNOWN_OPTION" "$arg (see scripts/regen-bindings.sh --help)" ;;
+        *) FAMILIES="$FAMILIES $arg" ;;
+    esac
+done
+
 rule
-say "regen-bindings.sh — pre-generated capnp bindings"
+say "regen-bindings.sh — mode: $MODE"
 rule
 say "repo          : $REPO_DIR"
-say "schema tree   : $SCHEMA_DIR"
-say "output        : $OUT_DIR"
-say "batch size    : $BATCH_SIZE   jobs: $JOBS"
+say "canonical tree: $SCHEMA_DIR"
+say "capnp binary  : $CAPNP"
 
-if ! command -v capnp >/dev/null 2>&1; then
-    say "FATAL: the system \`capnp\` compiler is not on PATH (need 1.4.0)."
-    exit 1
-fi
-CAPNP_VERSION=$(capnp --version 2>&1 || true)
-CAPNP_VERSION_NUM=$(printf '%s' "$CAPNP_VERSION" | sed -n 's/.*version \([0-9][0-9.]*\).*$/\1/p')
-say "capnp binary  : $CAPNP_VERSION"
-case "$CAPNP_VERSION_NUM" in
-    "1.4.0") : ;;
-    *) say "WARNING: expected capnp 1.4.0; the crate's build.rs records the binary version in every generated file." ;;
-esac
-
+# ── preflight ───────────────────────────────────────────────────────────────
 if [ ! -d "$SCHEMA_DIR" ]; then
-    say "FATAL: schema tree not found: $SCHEMA_DIR (set \$SMART_SCHEMA_DIR)"
-    exit 1
+    die "SCHEMA_TREE_MISSING" "canonical schema tree not found: $SCHEMA_DIR (set \$SMART_SCHEMA_DIR)"
 fi
-
-CAPNPC_VERSION=$(sed -n 's/^capnpc[[:space:]]*=[[:space:]]*"\([^"]*\)".*$/\1/p' "$REPO_DIR/Cargo.toml" | head -1)
-CAPNP_RUNTIME=$(sed -n 's/^capnp[[:space:]]*=[[:space:]]*{[^}]*version[[:space:]]*=[[:space:]]*"\([^"]*\)".*$/\1/p' "$REPO_DIR/Cargo.toml" | head -1)
-say "capnpc crate  : $CAPNPC_VERSION   capnp runtime crate: $CAPNP_RUNTIME"
-
-# The codegen path is the crate's OWN build.rs: it drives the system `capnp`
-# binary through the `capnpc` crate declared in Cargo.toml. The standalone
-# `capnpc-rust` plugin binary is NOT used: its version can differ from the
-# declared capnpc crate, and the generated code would then differ from what
-# the crate ships.
-say "codegen path  : crate build.rs (capnpc crate $CAPNPC_VERSION + system capnp 1.4.0)"
-
-if [ "${SKIP_GENERATE:-0}" = "1" ]; then
-    mkdir -p "$BINDINGS_DIR" "$WORK_DIR" "$CONTRACT_DIR"
-    say "SKIP_GENERATE=1: reusing the bindings already in $BINDINGS_DIR"
-else
-    rm -rf "$OUT_DIR"
-    mkdir -p "$BINDINGS_DIR" "$WORK_DIR" "$CONTRACT_DIR"
+if ! command -v "$CAPNP" >/dev/null 2>&1; then
+    die "CAPNP_BINARY_MISSING" "the system \`capnp\` compiler is not on PATH (set \$CAPNP to its path)"
 fi
+if [ ! -d "$VENDOR_DIR" ] || [ ! -d "$REQUEST_DIR" ]; then
+    die "PACKAGE_LAYOUT_BROKEN" "expected $VENDOR_DIR and $REQUEST_DIR to exist"
+fi
+CAPNP_VERSION=$("$CAPNP" --version 2>&1)
+say "capnp version : $CAPNP_VERSION"
 
-# ── 1. inventory: features, files, import graph, gates ─────────────────────
-rule
-say "1. inventory"
+mkdir -p "$WORK_DIR"
 
-sed -n 's/^schema-\([a-z0-9-]*\)[[:space:]]*=[[:space:]]*\[\].*$/\1/p' "$REPO_DIR/Cargo.toml" \
-    | sort -u > "$WORK_DIR/features.txt"
+# The committed request of one family: <family>_capnp.bin (the capnp module
+# name is the family stem with dashes turned into underscores).
+request_path() {
+    printf '%s/%s_capnp.bin' "$REQUEST_DIR" "$(printf '%s' "$1" | tr '-' '_')"
+}
 
-cat > "$WORK_DIR/inventory.awk" <<'AWK_EOF'
-# usage: awk -v foundation="abi capability cli types" -v featfile=FILE -f inventory.awk <schema files...>
-BEGIN {
-    split(foundation, f, " ")
-    for (i in f) is_foundation[f[i]] = 1
+# The Cargo feature of one family: schema-<family with underscores as dashes>.
+feature_name() {
+    printf 'schema-%s' "$(printf '%s' "$1" | tr '_' '-')"
+}
 
-    while ((getline line < featfile) > 0) {
-        stem = line
-        gsub(/-/, "_", stem)
-        if (stem != "") {
-            feature_of[stem] = line
-            has_feature[stem] = 1
-        }
-    }
-    close(featfile)
+# The serialized CodeGeneratorRequest of one family, exactly as the capnp
+# compiler writes it for a plugin.
+compile_request() {
+    _family=$1
+    _out=$2
+    "$CAPNP" compile -o- \
+        --src-prefix="$SCHEMA_DIR" \
+        --import-path="$SCHEMA_DIR" \
+        "$SCHEMA_DIR/$_family.capnp" > "$_out"
+}
 
-    for (i = 1; i < ARGC; i++) {
-        path = ARGV[i]
-        stem = path
-        sub(/^.*\//, "", stem)
-        sub(/\.capnp$/, "", stem)
-        all[stem] = 1
-        while ((getline line < path) > 0) {
-            sub(/#.*/, "", line)
-            if (match(line, /import[ \t]+"[^"]+"/)) {
-                imp = substr(line, RSTART, RLENGTH)
-                sub(/^import[ \t]+"/, "", imp)
-                sub(/"$/, "", imp)
-                sub(/\.capnp$/, "", imp)
-                gsub(/-/, "_", imp)
-                if (imp != "" && imp != stem) adj[stem] = adj[stem] " " imp
-            }
-        }
-        close(path)
-    }
+# ── verify: are the committed artifacts current? ────────────────────────────
+verify_tree() {
+    checked=0
+    stale=0
+    for canonical in "$SCHEMA_DIR"/*.capnp; do
+        family=$(basename "$canonical" .capnp)
+        vendored="$VENDOR_DIR/$family.capnp"
+        request=$(request_path "$family")
+        checked=$((checked + 1))
 
-    # transitive closure of every family
-    for (d in all) {
-        if (!(d in has_feature)) continue
-        gen++
-        head = 0; tail = 0
-        queue[tail++] = d
-        seen[d, gen] = 1
-        out = ""
-        while (head < tail) {
-            cur = queue[head++]
-            n = split(adj[cur], parts, " ")
-            for (i = 1; i <= n; i++) {
-                p = parts[i]
-                if (p != "" && !((p, gen) in seen)) {
-                    seen[p, gen] = 1
-                    queue[tail++] = p
-                    out = out (out == "" ? "" : " ") p
-                }
-            }
-        }
-        closure[d] = out
-    }
-
-    # gates: a module is compiled when its own family is enabled OR when an
-    # enabled family imports it (directly or transitively).
-    for (s in all) {
-        if (s in is_foundation) {
-            print "foundation|" s "||"
+        if [ ! -f "$vendored" ]; then
+            say "  STALE [VENDORED_SCHEMA_MISSING] $family — run: scripts/regen-bindings.sh $family"
+            stale=$((stale + 1))
             continue
-        }
-        gate = ""
-        kind = "dependent"
-        feature = ""
-        if (s in has_feature) {
-            kind = "family"
-            feature = feature_of[s]
-            gate = feature
-        }
-        for (d in all) {
-            if (!(d in has_feature)) continue
-            if (d == s) continue
-            if (index(" " closure[d] " ", " " s " ") > 0) {
-                gate = gate (gate == "" ? "" : " ") feature_of[d]
-            }
-        }
-        if (gate == "") kind = "unreachable"
-        print kind "|" s "|" feature "|" gate
-    }
-
-    # features with no schema file
-    for (s in has_feature) {
-        if (!(s in all)) print "dangling|" s "|" feature_of[s] "|"
-    }
-}
-AWK_EOF
-
-SCHEMA_FILES=""
-for f in "$SCHEMA_DIR"/*.capnp; do
-    SCHEMA_FILES="$SCHEMA_FILES $f"
-done
-# shellcheck disable=SC2086
-awk -v foundation="$FOUNDATION" -v featfile="$WORK_DIR/features.txt" \
-    -f "$WORK_DIR/inventory.awk" $SCHEMA_FILES | sort > "$WORK_DIR/inventory.tsv"
-
-FAMILY_COUNT=$(awk -F'|' '$1=="family"{n++} END{print n+0}' "$WORK_DIR/inventory.tsv")
-DEPENDENT_COUNT=$(awk -F'|' '$1=="dependent"{n++} END{print n+0}' "$WORK_DIR/inventory.tsv")
-UNREACHABLE_COUNT=$(awk -F'|' '$1=="unreachable"{n++} END{print n+0}' "$WORK_DIR/inventory.tsv")
-DANGLING_COUNT=$(awk -F'|' '$1=="dangling"{n++} END{print n+0}' "$WORK_DIR/inventory.tsv")
-SCHEMA_COUNT=$(ls "$SCHEMA_DIR"/*.capnp | wc -l | tr -d ' ')
-
-say "schema files   : $SCHEMA_COUNT"
-say "feature families: $FAMILY_COUNT"
-say "dependent schemas (no feature, imported by a family): $DEPENDENT_COUNT"
-say "unreachable schemas (no feature, imported by nobody): $UNREACHABLE_COUNT"
-say "dangling features (feature without a schema file): $DANGLING_COUNT"
-if [ "$DANGLING_COUNT" -gt 0 ]; then
-    say "  dangling:"
-    awk -F'|' '$1=="dangling"{printf "    schema-%s (no %s.capnp in the tree)\n", $3, $2}' "$WORK_DIR/inventory.tsv"
-fi
-if [ "$UNREACHABLE_COUNT" -gt 0 ]; then
-    say "  unreachable (a permanent feature or an explicit exclusion is a follow-up decision):"
-    awk -F'|' '$1=="unreachable"{printf "    %s\n", $2}' "$WORK_DIR/inventory.tsv"
-fi
-
-# ── 2. generate the bindings, in batches ───────────────────────────────────
-rule
-say "2. generate bindings (cargo build -j$JOBS, one crate at a time)"
-
-batch_no=0
-batch_features=""
-batch_stems=""
-if [ "${SKIP_GENERATE:-0}" != "1" ]; then
-flush_batch() {
-    [ -n "$batch_features" ] || return 0
-    batch_no=$((batch_no + 1))
-    log="$WORK_DIR/batch-$batch_no.log"
-    say "  batch $batch_no: $batch_features"
-    out_dir=$(cargo build --offline --locked -j"$JOBS" --no-default-features \
-        --features "$batch_features" --message-format=json 2>"$log" \
-        | sed -n 's/.*"reason":"build-script-executed".*"out_dir":"\([^"]*\)".*/\1/p' | tail -1)
-    if [ -z "$out_dir" ]; then
-        say "FATAL: cargo build produced no OUT_DIR (batch $batch_no)"
-        sed -n '1,40p' "$log"
-        exit 1
-    fi
-    for generated in "$out_dir"/*_capnp.rs; do
-        [ -f "$generated" ] || continue
-        cp "$generated" "$BINDINGS_DIR/"
-    done
-    if [ -f "$out_dir/contract.rs" ]; then
-        cp "$out_dir/contract.rs" "$CONTRACT_DIR/contract-batch-$batch_no.rs"
-    fi
-    batch_features=""
-}
-
-while IFS='|' read -r kind stem feature gate; do
-    [ "$kind" = "family" ] || continue
-    if [ -z "$batch_features" ]; then
-        batch_features="std,schema-$feature"
-    else
-        batch_features="$batch_features,schema-$feature"
-    fi
-    if [ "$(printf '%s' "$batch_features" | tr ',' '\n' | wc -l | tr -d ' ')" -ge "$BATCH_SIZE" ]; then
-        flush_batch
-    fi
-done < "$WORK_DIR/inventory.tsv"
-flush_batch
-
-# schemas that have no feature of their own: build them through a throwaway
-# crate that carries temporary `schema-<stem>` features. The repository is
-# untouched.
-EXTRA_STEMS=$(awk -F'|' '$1=="unreachable" || $1=="dependent"{print $2}' "$WORK_DIR/inventory.tsv")
-if [ -n "$EXTRA_STEMS" ]; then
-    EXTRA_DIR="$WORK_DIR/extra"
-    rm -rf "$EXTRA_DIR"
-    mkdir -p "$EXTRA_DIR/src"
-    cp "$REPO_DIR/build.rs" "$EXTRA_DIR/build.rs"
-    {
-        say '[package]'
-        say 'name = "smart-protocol-regen-extra"'
-        say 'version = "0.0.0"'
-        say 'edition = "2021"'
-        say 'publish = false'
-        say ''
-        say '[workspace]'
-        say ''
-        say '[lib]'
-        say 'name = "smart_protocol_regen_extra"'
-        say 'path = "src/lib.rs"'
-        say ''
-        say '[features]'
-        say 'std = ["capnp/std", "capnp/alloc"]'
-        say 'default = []'
-        for stem in $EXTRA_STEMS; do
-            say "schema-$stem = []"
-        done
-        say ''
-        say '[dependencies]'
-        say 'capnp = { version = "0.27.2", default-features = false, features = ["alloc"] }'
-        say ''
-        say '[build-dependencies]'
-        say 'capnpc = "0.27.0"'
-    } > "$EXTRA_DIR/Cargo.toml"
-    : > "$EXTRA_DIR/src/lib.rs"
-    extra_features=""
-    for stem in $EXTRA_STEMS; do
-        extra_features="$extra_features,schema-$stem"
-    done
-    say "  extra (no feature of their own): $extra_features"
-    out_dir=$(cd "$EXTRA_DIR" && SMART_SCHEMA_DIR="$SCHEMA_DIR" cargo build --offline -j"$JOBS" \
-        --no-default-features --features "std$extra_features" --message-format=json 2>"$WORK_DIR/extra.log" \
-        | sed -n 's/.*"reason":"build-script-executed".*"out_dir":"\([^"]*\)".*/\1/p' | tail -1)
-    if [ -z "$out_dir" ]; then
-        say "FATAL: extra-schema build produced no OUT_DIR"
-        sed -n '1,40p' "$WORK_DIR/extra.log"
-        exit 1
-    fi
-    for generated in "$out_dir"/*_capnp.rs; do
-        [ -f "$generated" ] || continue
-        cp "$generated" "$BINDINGS_DIR/"
-    done
-    cp "$out_dir/contract.rs" "$CONTRACT_DIR/contract-extra.rs" 2>/dev/null || true
-fi
-fi
-
-GENERATED_COUNT=$(ls "$BINDINGS_DIR"/*_capnp.rs 2>/dev/null | wc -l | tr -d ' ')
-say "  generated binding files: $GENERATED_COUNT / $SCHEMA_COUNT"
-
-# ── 3. emit the per-feature module tree ────────────────────────────────────
-rule
-say "3. emit the per-feature module tree"
-
-{
-    say "// @generated by scripts/regen-bindings.sh — DO NOT EDIT."
-    say "// triad: capnp $CAPNP_VERSION_NUM | capnpc $CAPNPC_VERSION | capnp runtime $CAPNP_RUNTIME"
-    say "//"
-    say "// Every schema family is a module gated by its own feature. A module is"
-    say "// ALSO compiled when an enabled family imports it (directly or through"
-    say "// another schema): the transitive import graph is resolved here, so"
-    say "// --no-default-features --features schema-network compiles the network"
-    say "// family and exactly the schemas it needs — nothing else."
-    say ""
-    say "pub mod schema {"
-    say "    #![allow(missing_docs)]"
-    say "    #![allow(clippy::all)]"
-    while IFS='|' read -r kind stem feature gate; do
-        module="${stem}_capnp"
-        case "$kind" in
-            foundation)
-                say "    // foundation — always compiled (never feature-gated)"
-                say "    pub mod $module { include!(\"bindings/$module.rs\"); }"
-                ;;
-            family|dependent)
-                if [ -n "$gate" ]; then
-                    attrs=""
-                    count=0
-                    for g in $gate; do
-                        if [ "$count" -gt 0 ]; then attrs="$attrs, "; fi
-                        attrs="$attrs$(printf 'feature = "schema-%s"' "$g")"
-                        count=$((count + 1))
-                    done
-                    if [ "$count" -eq 1 ]; then
-                        say "    #[cfg($attrs)]"
-                    else
-                        say "    #[cfg(any($attrs))]"
-                    fi
-                else
-                    say "    // UNREACHABLE: no feature enables this schema yet"
-                fi
-                say "    pub mod $module { include!(\"bindings/$module.rs\"); }"
-                ;;
-        esac
-    done < "$WORK_DIR/inventory.tsv"
-    say "}"
-} > "$OUT_DIR/schema_modules.rs"
-
-say "  wrote $OUT_DIR/schema_modules.rs"
-
-# ── 4. measurements ────────────────────────────────────────────────────────
-rule
-say "4. measurements"
-
-BINDINGS_BYTES=$(du -sb "$BINDINGS_DIR" 2>/dev/null | cut -f1 || echo 0)
-if [ -z "$BINDINGS_BYTES" ]; then BINDINGS_BYTES=0; fi
-BINDINGS_LINES=$(cat "$BINDINGS_DIR"/*.rs 2>/dev/null | wc -l | tr -d ' ')
-TREE_BYTES=$(du -sb "$OUT_DIR/bindings" "$OUT_DIR/schema_modules.rs" 2>/dev/null | awk '{s+=$1} END{print s+0}')
-SCHEMA_BYTES=$(du -sb "$SCHEMA_DIR" 2>/dev/null | cut -f1 || echo 0)
-SCHEMA_LINES=$(cat "$SCHEMA_DIR"/*.capnp 2>/dev/null | wc -l | tr -d ' ')
-TREE_LINES=$(cat "$BINDINGS_DIR"/*.rs "$OUT_DIR/schema_modules.rs" 2>/dev/null | wc -l | tr -d ' ')
-
-say "bindings (89 families)      : $BINDINGS_BYTES bytes, $BINDINGS_LINES lines"
-say "bindings + module tree      : $TREE_BYTES bytes, $TREE_LINES lines"
-say "canonical schema tree       : $SCHEMA_BYTES bytes, $SCHEMA_LINES lines"
-say "crates.io .crate limit      : 10485760 bytes (10 MiB)"
-
-{
-    printf 'stem\tkind\tfeature\tgate\tbytes\tlines\n'
-    for f in "$BINDINGS_DIR"/*_capnp.rs; do
-        [ -f "$f" ] || continue
-        base=${f##*/}
-        stem=${base%_capnp.rs}
-        bytes=$(wc -c < "$f" | tr -d ' ')
-        lines=$(wc -l < "$f" | tr -d ' ')
-        row=$(awk -F'|' -v s="$stem" '$2==s{print $1 "\t" $3 "\t" $4; exit}' "$WORK_DIR/inventory.tsv")
-        kind=$(printf '%s' "$row" | cut -f1)
-        feats=$(printf '%s' "$row" | cut -f2)
-        gate=$(printf '%s' "$row" | cut -f3)
-        printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$stem" "$kind" "$feats" "$gate" "$bytes" "$lines"
-    done
-} > "$OUT_DIR/manifest.tsv"
-
-say "  per-family inventory: $OUT_DIR/manifest.tsv"
-
-# ── 5. the follow-up patch (printed, never applied) ────────────────────────
-rule
-say "5. follow-up patch (printed only — this script changes no tracked file)"
-
-cat > "$WORK_DIR/transform.awk" <<'AWK_EOF'
-{
-    if ($0 == "        None => vec![") {
-        print
-        print "            manifest_dir.join(\"schema\"),"
-        next
-    }
-    if ($0 == "    let binary_version = capnp_version(&binary);") {
-        print "    // The published crate NEVER invokes the capnp compiler: the"
-        print "    // pre-generated bindings ship in `src/generated/bindings/`."
-        print "    // The `codegen` feature keeps build-time codegen available."
-        print "    let binary_version = if codegen_enabled() {"
-        print "        let version = capnp_version(&binary);"
-        print "        compile(&binary, &schema_dir, &out_dir, &files, &version);"
-        print "        post_process_dir(&out_dir);"
-        print "        version"
-        print "    } else {"
-        print "        copy_pregenerated(&manifest_dir, &out_dir, &files);"
-        print "        \"pre-generated\".to_string()"
-        print "    };"
-        getline; getline
-        next
-    }
-    if ($0 ~ /^fn env\(key: &str\) -> String \{$/) {
-        print "/// The `codegen` feature keeps the build-time capnp path available for"
-        print "/// development against a working schema tree."
-        print "fn codegen_enabled() -> bool {"
-        print "    std::env::var_os(\"CARGO_FEATURE_CODEGEN\").is_some()"
-        print "}"
-        print ""
-        print "/// Copy the PRE-GENERATED bindings of the compiled set into `out_dir`."
-        print "/// The published crate needs no capnp compiler: the bindings ship in"
-        print "/// `src/generated/bindings/`."
-        print "fn copy_pregenerated(manifest_dir: &Path, out_dir: &Path, files: &[String]) {"
-        print "    let bindings = manifest_dir.join(\"src/generated/bindings\");"
-        print "    for file in files {"
-        print "        let module = schema_module_name(file);"
-        print "        let source = bindings.join(format!(\"{module}.rs\"));"
-        print "        let target = out_dir.join(format!(\"{module}.rs\"));"
-        print "        std::fs::copy(&source, &target).unwrap_or_else(|e| {"
-        print "            panic!("
-        print "                \"build.rs: no pre-generated binding for `{file}` at {}: {e}. \""
-        print "                 \"Regenerate with scripts/regen-bindings.sh, or enable the \""
-        print "                 \"`codegen` feature.\","
-        print "                source.display()"
-        print "            )"
-        print "        });"
-        print "    }"
-        print "}"
-        print ""
-    }
-    print
-}
-AWK_EOF
-
-awk -f "$WORK_DIR/transform.awk" "$REPO_DIR/build.rs" > "$WORK_DIR/build.rs.proposed"
-awk '
-    { print }
-    /^# ─── schema bindings/ && !done {
-        print ""
-        print "# ─── build-time codegen (development only) ─────────────────────"
-        print "# The published crate never needs a capnp compiler: the bindings are"
-        print "# pre-generated. This feature restores the build-time codegen path for"
-        print "# development against a working schema tree."
-        print "codegen = []"
-        done = 1
-    }
-' "$REPO_DIR/Cargo.toml" > "$WORK_DIR/Cargo.toml.proposed"
-
-cat > "$WORK_DIR/lib.rs.proposed" <<'LIB_EOF'
-#![cfg_attr(not(feature = "std"), no_std)]
-
-extern crate alloc;
-
-include!("generated/schema_modules.rs");
-include!("generated/contract.rs");
-
-pub use schema::*;
-pub use contract::*;
-LIB_EOF
-
-say ""
-say "--- variant C (recommended): keep lib.rs, swap compile for copy in build.rs ---"
-diff -u "$REPO_DIR/Cargo.toml" "$WORK_DIR/Cargo.toml.proposed" || true
-diff -u "$REPO_DIR/build.rs" "$WORK_DIR/build.rs.proposed" || true
-say ""
-say "--- variant A: lib.rs includes the committed, per-feature gated tree ---"
-diff -u "$REPO_DIR/src/lib.rs" "$WORK_DIR/lib.rs.proposed" || true
-say ""
-say "NOTE: variant A additionally needs the contract lookup table split per"
-say "      schema family (its interface arms reference"
-say "      crate::schema::<family>_capnp::...);"
-say "      variant C regenerates contract.rs from the shipped schemas instead."
-
-# apply-check: the printed patches must apply to a pristine copy
-if command -v patch >/dev/null 2>&1; then
-    CHECK_DIR="$WORK_DIR/patch-check"
-    rm -rf "$CHECK_DIR"
-    mkdir -p "$CHECK_DIR/src"
-    cp "$REPO_DIR/Cargo.toml" "$REPO_DIR/build.rs" "$CHECK_DIR/"
-    cp "$REPO_DIR/src/lib.rs" "$CHECK_DIR/src/"
-    (
-        cd "$CHECK_DIR" || exit 1
-        diff -u Cargo.toml "$WORK_DIR/Cargo.toml.proposed" > change.patch || true
-        diff -u build.rs "$WORK_DIR/build.rs.proposed" >> change.patch || true
-        if patch --dry-run -p0 < change.patch >/dev/null 2>&1; then
-            say "patch self-check: the printed Cargo.toml/build.rs patch applies cleanly"
-        else
-            say "patch self-check FAILED: the printed patch does not apply cleanly"
         fi
-    )
+        if ! cmp -s "$canonical" "$vendored"; then
+            say "  STALE [VENDORED_SCHEMA_DIFFERS] $family — run: scripts/regen-bindings.sh $family"
+            stale=$((stale + 1))
+            continue
+        fi
+        if [ ! -f "$request" ]; then
+            say "  STALE [REQUEST_MISSING] $family — run: scripts/regen-bindings.sh $family"
+            stale=$((stale + 1))
+            continue
+        fi
+        compile_request "$family" "$WORK_DIR/check-$family.bin"
+        if ! cmp -s "$WORK_DIR/check-$family.bin" "$request"; then
+            say "  STALE [REQUEST_STALE] $family — the committed request is not what the capnp compiler writes now"
+            stale=$((stale + 1))
+        fi
+        rm -f "$WORK_DIR/check-$family.bin"
+    done
+
+    for vendored in "$VENDOR_DIR"/*.capnp; do
+        family=$(basename "$vendored" .capnp)
+        if [ ! -f "$SCHEMA_DIR/$family.capnp" ]; then
+            say "  STALE [ORPHAN_VENDORED_SCHEMA] $family — not in the canonical tree"
+            stale=$((stale + 1))
+        fi
+    done
+    for request in "$REQUEST_DIR"/*.bin; do
+        base=$(basename "$request" .bin)
+        family=$(printf '%s' "$base" | sed 's/_capnp$//')
+        if [ ! -f "$SCHEMA_DIR/$family.capnp" ]; then
+            say "  STALE [ORPHAN_REQUEST] $base — not in the canonical tree"
+            stale=$((stale + 1))
+        fi
+    done
+
+    rule
+    say "verified $checked families against $SCHEMA_DIR"
+    if [ "$stale" -gt 0 ]; then
+        die "STALE_ARTIFACTS" "$stale committed artifact(s) are out of date — regenerate the families named above"
+    fi
+    say "all committed artifacts are current — nothing to regenerate"
+    rule
+}
+
+# ── the two build paths ─────────────────────────────────────────────────────
+# Build one family twice and byte-compare the generated Rust:
+#   default path : the committed CodeGeneratorRequest (no capnp binary)
+#   codegen path : the system capnp binary compiling the canonical schema
+# Each build compiles exactly ONE family plus the foundation schemas.
+build_paths() {
+    _family=$1
+    _feature=$(feature_name "$_family")
+
+    if ! grep -q "^$_feature[[:space:]]*=" "$REPO_DIR/Cargo.toml"; then
+        die "NO_FEATURE_FOR_FAMILY" "$_family has no '$_feature' feature in Cargo.toml — the two-path comparison cannot run for it"
+    fi
+
+    cd "$REPO_DIR"
+
+    # default path: from the committed request
+    touch build.rs
+    if ! cargo build --offline --no-default-features --features "std,$_feature" \
+        --message-format=json > "$WORK_DIR/build-default.json" 2> "$WORK_DIR/build-default.log"; then
+        die "DEFAULT_PATH_BUILD_FAILED" "cargo build (default path) failed for $_family — see $WORK_DIR/build-default.log"
+    fi
+    default_out=$(sed -n 's/.*"reason":"build-script-executed".*"out_dir":"\([^"]*\)".*/\1/p' "$WORK_DIR/build-default.json" | tail -1)
+    if [ -z "$default_out" ]; then
+        die "DEFAULT_PATH_NO_OUT_DIR" "cargo build produced no build-script output for $_family (see $WORK_DIR/build-default.log)"
+    fi
+    if ! grep -q "generated .* schema module(s) from the committed capnp CodeGeneratorRequest(s)" "$WORK_DIR/build-default.log"; then
+        die "DEFAULT_PATH_NOT_TAKEN" "the default build did not report the committed-request path (see $WORK_DIR/build-default.log)"
+    fi
+
+    # codegen path: the system capnp binary, against the canonical tree
+    touch build.rs
+    if ! SMART_SCHEMA_DIR="$SCHEMA_DIR" cargo build --offline --no-default-features \
+        --features "std,$_feature,codegen" \
+        --message-format=json > "$WORK_DIR/build-codegen.json" 2> "$WORK_DIR/build-codegen.log"; then
+        die "CODEGEN_PATH_BUILD_FAILED" "cargo build (codegen path) failed for $_family — see $WORK_DIR/build-codegen.log"
+    fi
+    codegen_out=$(sed -n 's/.*"reason":"build-script-executed".*"out_dir":"\([^"]*\)".*/\1/p' "$WORK_DIR/build-codegen.json" | tail -1)
+    if [ -z "$codegen_out" ]; then
+        die "CODEGEN_PATH_NO_OUT_DIR" "cargo build produced no build-script output for $_family (see $WORK_DIR/build-codegen.log)"
+    fi
+    if ! grep -q "compiled .* schema file(s)" "$WORK_DIR/build-codegen.log"; then
+        die "CODEGEN_PATH_NOT_TAKEN" "the codegen build did not report the capnp-binary path (see $WORK_DIR/build-codegen.log)"
+    fi
+
+    # byte comparison of everything the build script generated
+    compared=0
+    for generated in "$default_out"/*.rs; do
+        name=$(basename "$generated")
+        if [ ! -f "$codegen_out/$name" ]; then
+            die "PATHS_DISAGREE" "$name is missing from the codegen path output"
+        fi
+        if ! cmp -s "$generated" "$codegen_out/$name"; then
+            say "  default : $default_out/$name"
+            say "  codegen : $codegen_out/$name"
+            die "PATHS_DISAGREE" "$name differs between the default path and the codegen path"
+        fi
+        compared=$((compared + 1))
+    done
+    for generated in "$codegen_out"/*.rs; do
+        name=$(basename "$generated")
+        if [ ! -f "$default_out/$name" ]; then
+            die "PATHS_DISAGREE" "$name is missing from the default path output"
+        fi
+    done
+
+    say "  family $_family: $compared generated file(s) byte-identical on both paths"
+    say "    default path: $default_out"
+    say "    codegen path: $codegen_out"
+}
+
+# ── regenerate one family ───────────────────────────────────────────────────
+regenerate_family() {
+    _family=$1
+    canonical="$SCHEMA_DIR/$_family.capnp"
+    vendored="$VENDOR_DIR/$_family.capnp"
+    request=$(request_path "$_family")
+
+    if [ ! -f "$canonical" ]; then
+        die "FAMILY_NOT_IN_CANONICAL_TREE" "$_family.capnp is not in $SCHEMA_DIR"
+    fi
+
+    cp "$canonical" "$vendored"
+    compile_request "$_family" "$WORK_DIR/$_family.bin"
+    cp "$WORK_DIR/$_family.bin" "$request"
+    rm -f "$WORK_DIR/$_family.bin"
+
+    if ! cmp -s "$canonical" "$vendored"; then
+        die "VENDORED_SCHEMA_DIFFERS" "$_family — the vendored copy does not match the canonical schema"
+    fi
+    compile_request "$_family" "$WORK_DIR/$_family.check.bin"
+    if ! cmp -s "$WORK_DIR/$_family.check.bin" "$request"; then
+        rm -f "$WORK_DIR/$_family.check.bin"
+        die "REQUEST_REGENERATION_FAILED" "$_family — the committed request is not reproducible"
+    fi
+    rm -f "$WORK_DIR/$_family.check.bin"
+    say "  regenerated $vendored"
+    say "  regenerated $request"
+}
+
+# ── main ────────────────────────────────────────────────────────────────────
+if [ -z "$(printf '%s' "$FAMILIES" | tr -d ' ')" ]; then
+    verify_tree
+    exit 0
 fi
 
 rule
-say "done. artifacts in $OUT_DIR (NOT committed)"
-say "  bindings/<stem>_capnp.rs   pre-generated capnp bindings"
-say "  schema_modules.rs          per-feature gated module tree"
-say "  contract/contract-*.rs     per-batch contract tables (reference)"
-say "  manifest.tsv               per-family inventory (bytes, lines, gate)"
+say "families: $FAMILIES"
+for family in $FAMILIES; do
+    rule
+    say "family: $family"
+    if [ "$MODE" = "verify" ]; then
+        regenerate_family "$family"
+    fi
+    build_paths "$family"
+done
+rule
+say "done: $(printf '%s' "$FAMILIES" | wc -w | tr -d ' ') family(ies) processed; the committed artifacts are current and both build paths agree"
 rule

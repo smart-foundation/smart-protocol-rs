@@ -3,6 +3,14 @@
 # One crate at a time, one feature family at a time: `schema-*` compiles exactly
 # that family's `.capnp` (plus foundation + transitive imports) via build.rs and
 # exposes `schema::<stem>_capnp`. No host mutation, no implementation crate.
+#
+# The published crate is SELF-SUFFICIENT: it ships the canonical schemas
+# (`schema/*.capnp`) and the capnp compiler's own intermediate representation
+# (`codegen/<family>.bin`, a serialized `CodeGeneratorRequest`). build.rs feeds
+# those requests to `capnpc::codegen::CodeGenerationCommand` — public API, no
+# `capnp` binary, no schema tree outside the package — so a crates.io build
+# sandbox produces the same bindings a developer gets. The `codegen` feature
+# keeps the build-time `capnp` path for development against a working tree.
 
 [package]
 name = "smart-protocol"
@@ -16,13 +24,25 @@ homepage = "https://github.com/smart-foundation/smart-protocol-official"
 documentation = "https://docs.rs/smart-protocol"
 keywords = ["capnp", "capnproto", "protocol", "schema", "ipc"]
 categories = ["encoding", "network-programming", "api-bindings"]
-# NOT published yet, on purpose. build.rs compiles the canonical schemas at
-# build time with the system `capnp` compiler; a crates.io build sandbox has
-# no such compiler, so a published crate could not be built by its users —
-# and `cargo install smart-cli` would fail for every user. A crate that
-# cannot be built is worse than an unpublished one. The evidence, the
-# publish order and the fix are in docs/PUBLISHING.md.
-publish = false
+# Published, and publishable: the build needs NO external `capnp` binary and no
+# schema tree outside the package (the committed `CodeGeneratorRequest` files
+# are the compiler's own intermediate representation). The verification build
+# of the packaged `.crate` runs with `capnp` absent from `PATH` and the schema
+# tree masked — see docs/PUBLISHING.md for the proof.
+publish = true
+# Everything the build needs, and nothing it does not: the canonical schemas,
+# the committed capnp code-generator requests, the crate root and its build
+# script. The development-only script and the publish runbook stay in the
+# repository, out of the package.
+include = [
+    "build.rs",
+    "src/**/*.rs",
+    "schema/*.capnp",
+    "codegen/*.bin",
+    "README.md",
+    "LICENSE-MIT",
+    "LICENSE-APACHE",
+]
 
 [workspace]
 
@@ -33,6 +53,13 @@ path = "src/lib.rs"
 [features]
 # ─── std ────────────────────────────────────────────────────────
 std = ["capnp/std", "capnp/alloc"]
+
+# ─── build-time codegen (development only) ──────────────────────
+# The published crate never needs a capnp compiler: the bindings are generated
+# from the committed capnp `CodeGeneratorRequest` files (`codegen/*.bin`).
+# This feature restores the build-time codegen path — the system `capnp`
+# binary compiling the schemas — for development against a working tree.
+codegen = []
 
 # ─── schema bindings (one per family; drives build.rs codegen) ───
 schema-network = []
@@ -201,3 +228,8 @@ capnp = { version = "0.27.2", default-features = false, features = ["alloc"] }
 
 [build-dependencies]
 capnpc = "0.27.0"
+# The `capnp` runtime the build script reads the committed
+# `CodeGeneratorRequest` files with (the compiler version they record). Same
+# version as the runtime dependency — the feature set (std) is the one
+# `capnpc` already pulls in, so this adds no extra compilation.
+capnp = "0.27.2"

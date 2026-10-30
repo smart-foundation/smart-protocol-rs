@@ -1,4 +1,4 @@
-//! Feature-gated codegen driver for smart-cli — the mechanical proof of
+//! Feature-gated codegen driver for smart-protocol — the mechanical proof of
 //! charter law #2 (you pay only for what you enable) and the only reason a
 //! command's surface can be generated FROM the contract.
 //!
@@ -11,18 +11,40 @@
 //! form (the architecture law).
 //!
 //! What it emits (all into `OUT_DIR`, regenerated every build):
-//!   * the capnp-generated `<stem>_capnp.rs` files (via the system `capnp`
-//!     1.4.0 binary driving `capnpc` 0.27.0);
+//!   * the capnp-generated `<stem>_capnp.rs` files;
 //!   * `schema_modules.rs`  — the `pub mod schema { … }` tree `lib.rs` includes;
 //!   * `contract.rs`        — schema-id lookups + per-struct field lists, both
 //!                            parsed from the canonical source, so the
 //!                            selector's "valid fields" list and the wire's
 //!                            interfaceId are GENERATED, never hand-written.
 //!
+//! ── The two build paths ────────────────────────────────────────────────
+//!
+//! **DEFAULT (published) PATH — no external `capnp` binary.** The crate ships
+//! the canonical schemas (`schema/*.capnp`) and, for every one of them, the
+//! capnp compiler's own intermediate representation: a serialized
+//! `CodeGeneratorRequest` (`codegen/<stem>.bin`). A request IS the parsed
+//! schema, ready for a plugin — the exact bytes `capnp compile -o-` writes.
+//! `capnpc::codegen::CodeGenerationCommand` (PUBLIC API of the `capnpc`
+//! crate, already a build-dependency) turns a request straight into the same
+//! Rust the binary would have produced, because it is the same crate and the
+//! same version doing the same work. So a crates.io build sandbox — which has
+//! no `capnp` binary and no schema tree outside the package — still gets the
+//! bindings, and the build never spawns an external process.
+//!
+//! **DEVELOPMENT PATH — `--features codegen`.** The system `capnp` binary
+//! compiles the schemas directly (through `capnpc::CompilerCommand`). This
+//! keeps "edit the schema, build, see the new bindings" working against a
+//! working tree. Both paths emit BYTE-IDENTICAL Rust; `scripts/regen-bindings.sh`
+//! checks that for all 89 families.
+//!
 //! Schema source (read-only input, never modified):
-//!   1. `$SMART_SCHEMA_DIR` if set (hermetic / vendored builds);
-//!   2. `<manifest dir>/../smart-protocol-official/schema`;
-//!   3. the documented absolute path `/home/lufuno/smart/smart-protocol-official/schema`.
+//!   * the DEFAULT path reads the packaged `schema/` tree (the crate is
+//!     self-sufficient — nothing outside the package is needed);
+//!   * the `codegen` path reads `$SMART_SCHEMA_DIR` if set (hermetic /
+//!     vendored builds), then the packaged `schema/` tree, then
+//!     `<manifest dir>/../smart-protocol-official/schema`, then the documented
+//!     absolute path `/home/lufuno/smart/smart-protocol-official/schema`.
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -40,10 +62,22 @@ const CAPNPC_VERSION: &str = "0.27.0";
 /// Module holding the capnp-generated code (see `crate::schema`).
 const SCHEMA_MODULE: &str = "schema";
 
+/// The directory (inside the package) holding the canonical schemas.
+const PACKAGED_SCHEMA_DIR: &str = "schema";
+
+/// The directory (inside the package) holding the committed capnp
+/// `CodeGeneratorRequest` files — one per schema family.
+const PACKAGED_REQUEST_DIR: &str = "codegen";
+
 fn main() {
     let manifest_dir = PathBuf::from(env("CARGO_MANIFEST_DIR"));
     let out_dir = PathBuf::from(env("OUT_DIR"));
-    let schema_dir = schema_dir(&manifest_dir);
+    let codegen = codegen_enabled();
+    let schema_dir = if codegen {
+        development_schema_dir(&manifest_dir)
+    } else {
+        packaged_schema_dir(&manifest_dir)
+    };
 
     let enabled = enabled_schemas();
     let files = schema_set(&schema_dir, &enabled);
@@ -53,33 +87,80 @@ fn main() {
             "cargo::rerun-if-changed={}",
             schema_dir.join(file).display()
         );
+        if !codegen {
+            println!(
+                "cargo::rerun-if-changed={}",
+                request_path(&manifest_dir, file).display()
+            );
+        }
     }
     println!("cargo::rerun-if-changed=build.rs");
     println!("cargo::rerun-if-env-changed=SMART_SCHEMA_DIR");
     println!("cargo::rerun-if-env-changed=CAPNP");
 
-    let binary = std::env::var("CAPNP").unwrap_or_else(|_| "capnp".to_string());
-    let binary_version = capnp_version(&binary);
-    compile(&binary, &schema_dir, &out_dir, &files, &binary_version);
-    post_process_dir(&out_dir);
+    let binary_version = if codegen {
+        let binary = std::env::var("CAPNP").unwrap_or_else(|_| "capnp".to_string());
+        let version = capnp_version(&binary);
+        compile(&binary, &schema_dir, &out_dir, &files, &version);
+        post_process_dir(&out_dir);
+        version
+    } else {
+        generate_from_requests(&manifest_dir, &out_dir, &files);
+        post_process_dir(&out_dir);
+        request_capnp_version(&manifest_dir, &files)
+    };
     write_schema_modules(&out_dir, &files, &binary_version);
     write_contract(&out_dir, &schema_dir, &files, &binary_version);
-    println!(
-        "cargo::warning=smart-protocol: compiled {} schema file(s) for [{}]",
-        files.len(),
-        enabled.join(", ")
-    );
+    if codegen {
+        println!(
+            "cargo::warning=smart-protocol: compiled {} schema file(s) for [{}]",
+            files.len(),
+            enabled.join(", ")
+        );
+    } else {
+        println!(
+            "cargo::warning=smart-protocol: generated {} schema module(s) from the committed \
+             capnp CodeGeneratorRequest(s) for [{}]",
+            files.len(),
+            enabled.join(", ")
+        );
+    }
 }
 
 fn env(key: &str) -> String {
     std::env::var(key).unwrap_or_else(|e| panic!("build.rs: {key} not set: {e}"))
 }
 
-/// Resolve the schema directory (candidate order mirrors the sibling implementation's).
-fn schema_dir(manifest_dir: &Path) -> PathBuf {
+/// The `codegen` feature keeps the build-time capnp path available for
+/// development against a working schema tree. WITHOUT it the build never
+/// spawns an external process: it feeds the committed
+/// `CodeGeneratorRequest` files to the `capnpc` crate's public codegen API.
+fn codegen_enabled() -> bool {
+    std::env::var_os("CARGO_FEATURE_CODEGEN").is_some()
+}
+
+/// The schemas shipped INSIDE the package: the crate is self-sufficient, so
+/// this is the only tree the published build needs.
+fn packaged_schema_dir(manifest_dir: &Path) -> PathBuf {
+    let dir = manifest_dir.join(PACKAGED_SCHEMA_DIR);
+    if !dir.is_dir() {
+        panic!(
+            "build.rs: the packaged schema tree is missing: {}\n  \
+             The published crate ships the canonical schemas — re-run \
+             scripts/regen-bindings.sh to restore them.",
+            dir.display()
+        );
+    }
+    dir
+}
+
+/// The schema directory of the DEVELOPMENT path (candidate order mirrors the
+/// sibling implementation's).
+fn development_schema_dir(manifest_dir: &Path) -> PathBuf {
     let candidates = match std::env::var_os("SMART_SCHEMA_DIR") {
         Some(dir) => vec![PathBuf::from(dir)],
         None => vec![
+            manifest_dir.join(PACKAGED_SCHEMA_DIR),
             manifest_dir.join("../smart-protocol-official/schema"),
             PathBuf::from("/home/lufuno/smart/smart-protocol-official/schema"),
         ],
@@ -93,9 +174,96 @@ fn schema_dir(manifest_dir: &Path) -> PathBuf {
     }
     panic!(
         "build.rs: cannot find the schema tree (tried: $SMART_SCHEMA_DIR, \
-         <manifest>/../smart-protocol-official/schema, \
+         <manifest>/schema, <manifest>/../smart-protocol-official/schema, \
          /home/lufuno/smart/smart-protocol-official/schema)."
     );
+}
+
+/// The committed capnp `CodeGeneratorRequest` of one schema family: the
+/// compiler's own intermediate representation, ready for a plugin.
+fn request_path(manifest_dir: &Path, file: &str) -> PathBuf {
+    manifest_dir
+        .join(PACKAGED_REQUEST_DIR)
+        .join(format!("{}.bin", schema_module_name(file)))
+}
+
+/// Generate the Rust bindings of the compiled set from the committed capnp
+/// `CodeGeneratorRequest` files — the PUBLIC API of the `capnpc` crate, no
+/// `capnp` binary, no schema tree outside the package.
+///
+/// This is exactly what `capnpc::CompilerCommand` does internally: it spawns
+/// `capnp compile -o- …` and pipes the request (the very bytes committed
+/// here) into the same `CodeGenerationCommand`. The emitted Rust is
+/// byte-identical.
+fn generate_from_requests(manifest_dir: &Path, out_dir: &Path, files: &[String]) {
+    for file in files {
+        let request = request_path(manifest_dir, file);
+        let mut input = std::fs::File::open(&request).unwrap_or_else(|e| {
+            panic!(
+                "build.rs: cannot open the committed capnp CodeGeneratorRequest {}: {e}\n  \
+                 Regenerate it with scripts/regen-bindings.sh, or build with \
+                 `--features codegen`.",
+                request.display()
+            )
+        });
+        let mut command = capnpc::codegen::CodeGenerationCommand::new();
+        command
+            .output_directory(out_dir)
+            .default_parent_module([SCHEMA_MODULE.to_string()].to_vec());
+        command.run(&mut input).unwrap_or_else(|e| {
+            panic!(
+                "build.rs: capnp code generation failed for {file} from {}: {e:?}\n  \
+                 (codegen: capnpc {CAPNPC_VERSION}; runtime: capnp {CAPNP_VERSION})",
+                request.display()
+            )
+        });
+    }
+}
+
+/// The capnp compiler version recorded IN the committed requests — so the
+/// generated files carry the same triad line the `codegen` path records from
+/// the binary itself.
+fn request_capnp_version(manifest_dir: &Path, files: &[String]) -> String {
+    for file in files {
+        let request = request_path(manifest_dir, file);
+        let mut input = std::fs::File::open(&request).unwrap_or_else(|e| {
+            panic!(
+                "build.rs: cannot open the committed capnp CodeGeneratorRequest {}: {e}",
+                request.display()
+            )
+        });
+        let message = capnp::serialize::read_message(
+            &mut input,
+            capnp::message::ReaderOptions::new(),
+        )
+        .unwrap_or_else(|e| {
+            panic!(
+                "build.rs: {} is not a readable capnp message: {e}",
+                request.display()
+            )
+        });
+        let request_reader = message
+            .get_root::<capnp::schema_capnp::code_generator_request::Reader>()
+            .unwrap_or_else(|e| {
+                panic!(
+                    "build.rs: {} is not a capnp CodeGeneratorRequest: {e}",
+                    request.display()
+                )
+            });
+        let version = request_reader.get_capnp_version().unwrap_or_else(|e| {
+            panic!(
+                "build.rs: {} carries no capnp compiler version: {e}",
+                request.display()
+            )
+        });
+        return format!(
+            "Cap'n Proto version {}.{}.{}",
+            version.get_major(),
+            version.get_minor(),
+            version.get_micro()
+        );
+    }
+    "Cap'n Proto version unknown".to_string()
 }
 
 /// The schema files of the enabled `schema-*` features, derived from

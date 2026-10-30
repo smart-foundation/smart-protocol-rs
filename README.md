@@ -19,16 +19,23 @@ nothing else; they never name each other.
 
 ## Status
 
-**Not published yet — on purpose.** The crate's build script currently compiles the
-canonical schemas at build time with the system `capnp` compiler, and a crates.io
-build sandbox has no such compiler. Publishing it as-is would produce a crate that
-cannot be built by its users, which would also break `cargo install smart-cli`.
-The publish runbook, the evidence and the planned fix are in
+**Publishable, and verified as such.** The crate is `publish = true` and its
+build needs **no `capnp` binary and no schema tree outside the package**: the
+canonical schemas (`schema/*.capnp`) and the capnp compiler's own intermediate
+representation (`codegen/*_capnp.bin`, a serialized `CodeGeneratorRequest`) are
+committed here, and `build.rs` feeds those requests to
+`capnpc::codegen::CodeGenerationCommand` — public API of the `capnpc` crate.
+
+The proof: the packaged `.crate` was extracted to a temp directory outside this
+repository and built with the default feature set while `capnp` was absent from
+`PATH` (and absent from the filesystem), the sibling schema tree was masked and
+the network was cut. It built green. The exact commands and output are in
 [`docs/PUBLISHING.md`](docs/PUBLISHING.md).
 
-Until then, build it from a checkout of this repository with the `capnp` 1.4.0
-compiler installed and the contract's schema tree available (see
-`build.rs` for the lookup order, or set `$SMART_SCHEMA_DIR`).
+**Not on crates.io yet** (as of 2026-10-30): publishing is a one-command step
+once a crates.io token exists. The ordered runbook — publish, then switch
+`smart-cli` to a version dependency, then publish `smart-cli` — is in
+[`docs/PUBLISHING.md`](docs/PUBLISHING.md).
 
 ## Using it
 
@@ -70,12 +77,26 @@ schemas are always compiled: they are the contract's own plumbing.
 
 ## How the bindings are produced
 
-`build.rs` is the only producer. It resolves the canonical schema tree
-(`$SMART_SCHEMA_DIR`, else `../smart-protocol-official/schema`, else the
-documented absolute path), computes the union of the foundation schemas and the
-enabled `schema-*` families plus their transitive imports, and drives the system
-`capnp` compiler (1.4.0) through the `capnpc` crate (0.27) to emit the Rust
-bindings into `OUT_DIR`. It then writes two generated files next to them:
+`build.rs` is the only producer. It computes the union of the foundation schemas
+(`abi`, `capability`, `cli`, `types`) and the enabled `schema-*` families plus
+their transitive imports, and emits the Rust bindings into `OUT_DIR`. There are
+two paths, and they emit byte-identical Rust:
+
+* **Default (published) path — no external `capnp` binary.** The crate ships the
+  canonical schemas (`schema/*.capnp`) and, for each of them, the capnp
+  compiler's own intermediate representation: a serialized `CodeGeneratorRequest`
+  (`codegen/<family>_capnp.bin`). A request *is* the parsed schema, ready for a
+  plugin — the exact bytes `capnp compile -o-` writes. `build.rs` feeds each
+  request to `capnpc::codegen::CodeGenerationCommand` (public API of the `capnpc`
+  crate), so a crates.io build sandbox — no `capnp` binary, no schema tree
+  outside the package — produces the same bindings a developer gets.
+* **Development path — the `codegen` feature.** `cargo build --features codegen`
+  compiles the schemas with the system `capnp` binary (through
+  `capnpc::CompilerCommand`), against `$SMART_SCHEMA_DIR` if set, else the
+  packaged `schema/` tree, else `../smart-protocol-official/schema`. This keeps
+  "edit the schema, build, see the new bindings" working against a working tree.
+
+Either way `build.rs` also writes two generated files next to the bindings:
 
 * `schema_modules.rs` — the `pub mod schema { … }` tree, one module per compiled
   family (a family whose feature is off has no module at all);
@@ -89,13 +110,19 @@ The core is `no_std` + `alloc`; the `std` feature turns on the `capnp` runtime's
 ## Regenerating the bindings
 
 ```sh
-scripts/regen-bindings.sh [OUT_DIR]
+scripts/regen-bindings.sh                     # verify the committed artifacts
+scripts/regen-bindings.sh network             # regenerate ONE family + prove it
+scripts/regen-bindings.sh --check-paths types # prove the two paths, write nothing
 ```
 
-The script regenerates the bindings of every schema family into a target directory
-(default `target/generated-bindings`), emits the per-feature module tree, measures
-the result and prints the follow-up patch. It writes no tracked file. It assumes
-the system `capnp` 1.4.0 compiler is installed.
+The script never regenerates everything: the capnp output for an unchanged
+schema is byte-identical, so the committed artifacts stay valid until a schema
+actually changes. With no arguments it is a **stale-artifact check** — it
+compares every vendored schema against the canonical tree and every committed
+request against a fresh `capnp compile -o-`, and writes nothing. Named families
+are regenerated (vendored schema copy + committed request) and then both build
+paths are built and byte-compared, one family per build. It needs no network
+(every cargo invocation runs `--offline`).
 
 ## The contract
 
