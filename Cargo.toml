@@ -1,0 +1,235 @@
+# smart-protocol — generated capnp bindings for the smart-protocol contract.
+#
+# One crate at a time, one feature family at a time: `schema-*` compiles exactly
+# that family's `.capnp` (plus foundation + transitive imports) via build.rs and
+# exposes `schema::<stem>_capnp`. No host mutation, no implementation crate.
+#
+# The published crate is SELF-SUFFICIENT: it ships the canonical schemas
+# (`schema/*.capnp`) and the capnp compiler's own intermediate representation
+# (`codegen/<family>.bin`, a serialized `CodeGeneratorRequest`). build.rs feeds
+# those requests to `capnpc::codegen::CodeGenerationCommand` — public API, no
+# `capnp` binary, no schema tree outside the package — so a crates.io build
+# sandbox produces the same bindings a developer gets. The `codegen` feature
+# keeps the build-time `capnp` path for development against a working tree.
+
+[package]
+name = "smart-protocol"
+version = "0.1.0"
+edition = "2021"
+description = "Generated Cap'n Proto bindings for the smart-protocol contract: one crate for the whole contract, one Cargo feature per schema family."
+license = "MIT OR Apache-2.0"
+readme = "README.md"
+repository = "https://github.com/smart-foundation/smart-protocol-rs"
+homepage = "https://github.com/smart-foundation/smart-protocol-official"
+documentation = "https://docs.rs/smart-protocol"
+keywords = ["capnp", "capnproto", "protocol", "schema", "ipc"]
+categories = ["encoding", "network-programming", "api-bindings"]
+# Published, and publishable: the build needs NO external `capnp` binary and no
+# schema tree outside the package (the committed `CodeGeneratorRequest` files
+# are the compiler's own intermediate representation). The verification build
+# of the packaged `.crate` runs with `capnp` absent from `PATH` and the schema
+# tree masked — see docs/PUBLISHING.md for the proof.
+publish = true
+# Everything the build needs, and nothing it does not: the canonical schemas,
+# the committed capnp code-generator requests, the crate root and its build
+# script. The development-only script and the publish runbook stay in the
+# repository, out of the package.
+include = [
+    "build.rs",
+    "src/**/*.rs",
+    "schema/*.capnp",
+    "codegen/*.bin",
+    "README.md",
+    "LICENSE-MIT",
+    "LICENSE-APACHE",
+]
+
+[workspace]
+
+[lib]
+name = "smart_protocol"
+path = "src/lib.rs"
+
+[features]
+# ─── std ────────────────────────────────────────────────────────
+std = ["capnp/std", "capnp/alloc"]
+
+# ─── build-time codegen (development only) ──────────────────────
+# The published crate never needs a capnp compiler: the bindings are generated
+# from the committed capnp `CodeGeneratorRequest` files (`codegen/*.bin`).
+# This feature restores the build-time codegen path — the system `capnp`
+# binary compiling the schemas — for development against a working tree.
+codegen = []
+
+# ─── schema bindings (one per family; drives build.rs codegen) ───
+schema-network = []
+schema-files = []
+schema-process = []
+schema-settings = []
+schema-logging = []
+schema-clock = []
+schema-time = []
+schema-clipboard = []
+schema-audio = []
+schema-media = []
+schema-power = []
+schema-database = []
+schema-queue = []
+schema-appindex = []
+schema-manifest = []
+schema-vcard = []
+schema-content = []
+schema-dns = []
+schema-web = []
+schema-socket = []
+schema-tunnel = []
+schema-endpoint = []
+schema-secret = []
+schema-auth = []
+schema-biometric = []
+schema-access = []
+schema-signature = []
+schema-key-management = []
+schema-package = []
+schema-update = []
+schema-backup = []
+schema-archive = []
+schema-extension = []
+schema-device = []
+schema-usb = []
+schema-sensor = []
+schema-shell = []
+schema-storage = []
+schema-mount = []
+schema-bluetooth = []
+schema-print = []
+schema-camera = []
+schema-capture = []
+schema-location = []
+schema-nfc = []
+schema-contacts = []
+schema-calendar = []
+schema-speech = []
+schema-translation = []
+schema-search = []
+schema-session = []
+schema-screenlock = []
+schema-accessibility = []
+schema-intent = []
+schema-system-search = []
+schema-runtime-search = []
+schema-ai = []
+schema-gpu = []
+schema-kernel = []
+schema-boot = []
+schema-hal = []
+schema-init = []
+schema-module = []
+schema-signal = []
+schema-task-scheduler = []
+schema-telephony = []
+schema-crypto = []
+schema-sandbox = []
+schema-buffer = []
+schema-console = []
+schema-diagnostics = []
+schema-discovery = []
+schema-klog = []
+schema-system = []
+schema-timezone = []
+schema-ime = []
+schema-input = []
+schema-font = []
+
+# ─── domain aliases ─────────────────────────────────────────────
+domain-network = ["schema-network"]
+domain-files = ["schema-files"]
+domain-process = ["schema-process"]
+domain-settings = ["schema-settings"]
+domain-logging = ["schema-logging"]
+domain-clock = ["schema-clock"]
+domain-time = ["schema-time"]
+domain-clipboard = ["schema-clipboard"]
+domain-audio = ["schema-audio"]
+domain-media = ["schema-media"]
+domain-power = ["schema-power"]
+domain-database = ["schema-database"]
+domain-queue = ["schema-queue"]
+domain-appindex = ["schema-appindex"]
+domain-manifest = ["schema-manifest"]
+domain-vcard = ["schema-vcard"]
+domain-content = ["schema-content"]
+domain-dns = ["schema-dns"]
+domain-web = ["schema-web"]
+domain-socket = ["schema-socket"]
+domain-tunnel = ["schema-tunnel"]
+domain-endpoint = ["schema-endpoint"]
+domain-secret = ["schema-secret"]
+domain-auth = ["schema-auth"]
+domain-biometric = ["schema-biometric"]
+domain-access = ["schema-access"]
+domain-signature = ["schema-signature"]
+domain-key-management = ["schema-key-management"]
+domain-package = ["schema-package"]
+domain-update = ["schema-update"]
+domain-backup = ["schema-backup"]
+domain-archive = ["schema-archive"]
+domain-extension = ["schema-extension"]
+domain-device = ["schema-device"]
+domain-usb = ["schema-usb"]
+domain-sensor = ["schema-sensor"]
+domain-shell = ["schema-shell"]
+domain-storage = ["schema-storage"]
+domain-mount = ["schema-mount"]
+domain-bluetooth = ["schema-bluetooth"]
+domain-print = ["schema-print"]
+domain-camera = ["schema-camera"]
+domain-capture = ["schema-capture"]
+domain-location = ["schema-location"]
+domain-nfc = ["schema-nfc"]
+domain-contacts = ["schema-contacts"]
+domain-calendar = ["schema-calendar"]
+domain-speech = ["schema-speech"]
+domain-translation = ["schema-translation"]
+domain-search = ["schema-search"]
+domain-session = ["schema-session"]
+domain-screenlock = ["schema-screenlock"]
+domain-accessibility = ["schema-accessibility"]
+domain-intent = ["schema-intent"]
+domain-system-search = ["schema-system-search"]
+domain-runtime-search = ["schema-runtime-search"]
+domain-ai = ["schema-ai"]
+domain-gpu = ["schema-gpu"]
+domain-kernel = ["schema-kernel"]
+domain-boot = ["schema-boot"]
+domain-hal = ["schema-hal"]
+domain-init = ["schema-init"]
+domain-module = ["schema-module"]
+domain-signal = ["schema-signal"]
+domain-task-scheduler = ["schema-task-scheduler"]
+domain-telephony = ["schema-telephony"]
+domain-crypto = ["schema-crypto"]
+domain-sandbox = ["schema-sandbox"]
+domain-buffer = ["schema-buffer"]
+domain-console = ["schema-console"]
+domain-diagnostics = ["schema-diagnostics"]
+domain-discovery = ["schema-discovery"]
+domain-klog = ["schema-klog"]
+domain-system = ["schema-system"]
+domain-timezone = ["schema-timezone"]
+domain-ime = ["schema-ime"]
+domain-input = ["schema-input"]
+domain-font = ["schema-font"]
+
+default = ["schema-network", "std"]
+
+[dependencies]
+capnp = { version = "0.27.2", default-features = false, features = ["alloc"] }
+
+[build-dependencies]
+capnpc = "0.27.0"
+# The `capnp` runtime the build script reads the committed
+# `CodeGeneratorRequest` files with (the compiler version they record). Same
+# version as the runtime dependency — the feature set (std) is the one
+# `capnpc` already pulls in, so this adds no extra compilation.
+capnp = "0.27.2"
