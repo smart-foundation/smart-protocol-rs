@@ -219,6 +219,7 @@ struct CreateSandboxSuccess {
     # On restore: which capabilities the snapshot carried. Empty when
     # the state carried none, so "restore-revokes" is visible.
     restoredCapabilities @3 :List(Capability);
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 # ─── Sandbox Policy ──────────────────────────────────────────────────
@@ -309,6 +310,7 @@ struct FilesystemAccess {
     hideInaccessible @2 :Bool;
     readonlyRoot @3 :Bool;
     mounts @4 :List(MountRule);
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 enum FsAction {
@@ -326,6 +328,7 @@ struct FsRule {
     action @1 :FsAction;
     recursive @2 :Bool;
     comment @3 :Text;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 struct MountRule {
@@ -346,6 +349,7 @@ struct NetworkAccess {
     defaultAction @0 :NetAction;
     rules @1 :List(NetRule);
     allowLocalhost @2 :Bool;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 enum NetAction {
@@ -364,6 +368,7 @@ struct NetRule {
     portStart @2 :UInt16;
     portEnd @3 :UInt16;
     comment @4 :Text;
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 # ─── IPC Access ──────────────────────────────────────────────────────
@@ -377,6 +382,7 @@ struct IpcAccess {
     # Capabilities this sandbox may present over IPC.
     capabilities @2 :List(Capability);
     allowSignals @3 :Bool;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 enum IpcAction {
@@ -421,12 +427,13 @@ struct SandboxInfo {
 }
 
 enum SandboxState {
-    creating @0;
-    running @1;
-    paused @2;
-    terminated @3;
-    failed @4;
-    custom @5;
+    unknown @0;       # Backend could not determine
+    creating @1;
+    running @2;
+    paused @3;
+    terminated @4;
+    failed @5;
+    custom @6;
 }
 
 # ─── Sandbox Events ──────────────────────────────────────────────────
@@ -446,6 +453,7 @@ struct SandboxEvent {
 struct SandboxTerminated {
     exitStatus @0 :T.ExitStatus;
     signal @1 :T.SignalKind;
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 # Named SandboxPolicyViolation, not PolicyViolation: access.capnp
@@ -483,12 +491,13 @@ struct ResourceExhausted {
 # Mirrors the ResourceLimits fields, so a backend can always name the
 # limit it hit.
 enum SandboxResourceType {
-    cpuTime @0;
-    memory @1;
-    virtualMemory @2;
-    processes @3;
-    fileSize @4;
-    custom @5;
+    unknown @0;       # Backend could not determine
+    cpuTime @1;
+    memory @2;
+    virtualMemory @3;
+    processes @4;
+    fileSize @5;
+    custom @6;
 }
 
 # ─── Simulation / Evaluation ─────────────────────────────────────────
@@ -501,6 +510,7 @@ struct SimulationResult {
     # Human-readable notes. Advisory by nature; a consumer is not
     # expected to parse these.
     warnings @2 :List(Text);
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 struct EvaluationResult {
@@ -511,4 +521,5 @@ struct EvaluationResult {
     # strings with no way to tell "unsupported" from "suboptimal".
     enforceable @2 :Bool;
     recommendations @3 :List(Text);
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }

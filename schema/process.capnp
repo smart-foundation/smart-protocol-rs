@@ -180,6 +180,7 @@ struct ProcessInfo {
     user @10 :T.UserId;
     # Groups this process belongs to.
     groups @11 :List(T.ProcessGroupId);
+    extensions @12 :T.StringMap; # open; backend-declared keys
 }
 
 struct ProcessFilter {
@@ -191,6 +192,7 @@ struct ProcessFilter {
     minCpuUsage @3 :Float32;
     # Filter by minimum memory usage in bytes.
     minMemoryUsage @4 :UInt64;
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 struct ProcessStatus {
@@ -202,6 +204,7 @@ struct ProcessStatus {
     memoryBytes @5 :UInt64;
     cpuTime @6 :T.Duration;
     lastFailure @7 :T.FailureReport;
+    extensions @8 :T.StringMap; # open; backend-declared keys
 }
 
 struct ProcessStats {
@@ -223,6 +226,7 @@ struct ThreadInfo {
     state @2 :T.ExecutionState;
     # CPU usage as fraction 0.0-1.0.
     cpuUsage @3 :Float32;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 struct MemoryMapEntry {
@@ -275,6 +279,7 @@ struct ProcessGroup {
     # meanings are per-domain and no consumer may move one into another.
     sessionId @3 :T.SessionId;
     foreground @4 :Bool;
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 struct ProcessTree {
@@ -282,6 +287,7 @@ struct ProcessTree {
     name @1 :Text;
     state @2 :T.ExecutionState;
     children @3 :List(ProcessTree);
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 struct RespawnStatus {
@@ -322,6 +328,7 @@ struct Breakpoint {
     enabled @2 :Bool;
     # Open condition token, backend-interpreted.
     condition @3 :Text;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 struct Watchpoint {
@@ -356,4 +363,5 @@ struct ExitNotification {
     duration @5 :T.Duration;
     # The failure report the process left behind, if any.
     report @6 :T.FailureReport;
+    extensions @7 :T.StringMap; # open; backend-declared keys
 }

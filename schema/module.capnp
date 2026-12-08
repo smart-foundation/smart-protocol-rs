@@ -70,6 +70,7 @@ struct ModuleDesc {
     runtimeBinding @8 :RuntimeBinding;
     # Module dependencies.
     dependencies @9 :List(T.ModuleId);
+    extensions @10 :T.StringMap; # open; backend-declared keys
 }
 
 enum Kind {
@@ -115,6 +116,7 @@ struct ModuleState {
     # Actual granted capabilities, as references — the same type
     # LoadSpec.capabilities prepares, so load and state agree.
     grantedCapabilities @7 :List(Capability);
+    extensions @8 :T.StringMap; # open; backend-declared keys
 }
 
 enum LoadState {
@@ -133,6 +135,7 @@ enum LoadState {
 struct Counter {
     name @0 :Text;
     value @1 :UInt64;
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 # ── AUTHORITY IS A REFERENCE, NOT A NAME ─────────────────────────────────
@@ -162,6 +165,7 @@ struct LoadSpec {
     limits @3 :LoadLimits;
     # Audit-8: sandbox configuration for untrusted modules.
     sandbox @4 :ModuleSandboxConfig;
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 struct Source {
@@ -200,6 +204,7 @@ struct LoadLimits {
 struct LoadResult {
     state @0 :ModuleState;
     warnings @1 :List(T.Warning);
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 interface ModuleService {
@@ -262,13 +267,15 @@ struct ModuleEvent {
 
 struct UnknownModuleEvent {
     typeId @0 :UInt64;
-    payload @1 :Data;
+    payload @1 :T.DataHandle;
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 struct ModuleFailure {
     id @0 :T.ModuleId;
     reason @1 :T.Error;
     attempts @2 :UInt32;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 # Audit-8: module health status.
@@ -276,6 +283,7 @@ struct ModuleHealth {
     healthy @0 :Bool;
     lastCheck @1 :T.Timestamp;
     message @2 :Text;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 # Audit-8: module sandbox configuration.
@@ -291,6 +299,7 @@ struct RuntimeBinding {
     runtimeName @0 :Text;
     minVersion @1 :T.Version;
     maxVersion @2 :T.Version;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 # Audit-8: WebAssembly module source.
@@ -298,6 +307,7 @@ struct WasmModuleSource {
     bytes @0 :T.DataHandle;
     imports @1 :List(Text);
     exports @2 :List(Text);
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 # Audit-8: module test result.
@@ -306,6 +316,7 @@ struct ModuleTestResult {
     passed @1 :Bool;
     message @2 :Text;
     duration @3 :T.Duration;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 # ═══════════════════════════════════════════════════════════════════════
@@ -322,9 +333,10 @@ struct ModuleEventEntry {
     type @1 :Text;
     # Event payload (serialized). Opaque, so event-log replay does not
     # force a schema per event type.
-    payload @2 :Data;
+    payload @2 :T.DataHandle;
     # Timestamp of the event.
     timestamp @3 :T.Timestamp;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Module Profile ────────────────────────────────────────────

@@ -3,7 +3,7 @@
 # ═══════════════════════════════════════════════════════════════════════
 # GPU — vendor-agnostic graphics acceleration contract.
 #
-# the reference implementation does not embed vendor APIs (Vulkan, Metal, OpenGL, D3D12,
+# This contract does not embed vendor APIs (Vulkan, Metal, OpenGL, D3D12,
 # CUDA). The protocol defines the contract; backends implement it.
 # A userspace GPU driver (gpu-intel, gpu-amd, gpu-nvidia) speaks this
 # interface and the OS hosts it.
@@ -219,6 +219,7 @@ struct SubmitResult {
     }
     # When ok, GPU-side command submission fence id.
     submittedFence @2 :GpuFenceId;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 struct PresentResult {
@@ -230,12 +231,14 @@ struct PresentResult {
     presentedAt @2 :UInt64;
     # Actual vsync count waited on.
     vsyncsWaited @3 :UInt32;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Unknown values are ignored, never rejected ─────────
 struct UnknownGpuEvent {
     typeId @0 :UInt64;
-    payload @1 :Data;
+    payload @1 :T.DataHandle;
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Device event (hotplug / driver state) ──────────────
@@ -329,6 +332,7 @@ struct GpuBufferResult {
         ok @0 :GpuBuffer;
         error @1 :T.Error;
     }
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 struct MappedRegionResult {
@@ -336,6 +340,7 @@ struct MappedRegionResult {
         ok @0 :T.MappedRegionId;
         error @1 :T.Error;
     }
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 struct GpuTextureResult {
@@ -343,6 +348,7 @@ struct GpuTextureResult {
         ok @0 :GpuTextureId;
         error @1 :T.Error;
     }
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 struct GpuShaderResult {
@@ -350,6 +356,7 @@ struct GpuShaderResult {
         ok @0 :GpuShaderId;
         error @1 :T.Error;
     }
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 struct GpuPoolResult {
@@ -357,6 +364,7 @@ struct GpuPoolResult {
         ok @0 :GpuPoolId;
         error @1 :T.Error;
     }
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 struct GpuFenceResult {
@@ -364,6 +372,7 @@ struct GpuFenceResult {
         ok @0 :GpuFenceId;
         error @1 :T.Error;
     }
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 struct GpuSurfaceResult {
@@ -371,6 +380,7 @@ struct GpuSurfaceResult {
         ok @0 :GpuSurfaceId;
         error @1 :T.Error;
     }
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 struct FenceWaitResult {
@@ -378,6 +388,7 @@ struct FenceWaitResult {
         signaled @0 :Void;
         error @1 :T.Error;
     }
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 struct VendorCommandResult {
@@ -385,6 +396,7 @@ struct VendorCommandResult {
         ok @0 :T.DataHandle;
         error @1 :T.Error;
     }
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 # ═══════════════════════════════════════════════════════════════════════
@@ -493,6 +505,7 @@ struct CompiledShaderResult {
         ok @0 :CompiledShader;
         error @1 :T.Error;
     }
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 # ═══════════════════════════════════════════════════════════════════════
@@ -532,6 +545,7 @@ struct GpuCapabilitiesResult {
         ok @0 :GpuCapabilities;
         error @1 :T.Error;
     }
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 # The accessors below return the service interface directly, exactly as

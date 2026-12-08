@@ -102,4 +102,5 @@ struct KLogFilter {
     limit @4 :UInt32;
     # Plain substring match on the message.
     pattern @5 :Text;
+    extensions @6 :T.StringMap; # open; backend-declared keys
 }

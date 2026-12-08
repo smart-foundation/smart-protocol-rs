@@ -55,7 +55,8 @@ struct DeviceNode {
     # Audit-8: Graduated trust level.
     trustLevel @13 :DeviceTrustLevel;
     # Audit-8: Device group memberships.
-    groupIds @14 :List(UInt32);
+    groupIds @14 :T.DataHandle;
+    extensions @15 :T.StringMap; # open; backend-declared keys
 }
 
 enum DeviceKind {
@@ -90,35 +91,36 @@ enum DeviceKind {
 
 # Audit-8: Device role classification.
 enum DeviceRole {
-    primary    @0;   # Primary device (user's main device)
-    companion  @1;   # Companion device (phone + watch)
-    pairable   @2;   # Can be paired with other devices
-    accessory  @3;   # Accessory (keyboard, mouse, headset)
-    embedded   @4;   # Embedded device (sensor, controller)
-    virtual    @5;   # Virtual device (VM, container)
-    other      @6;   # Other role
-    custom     @7;   # Backend-specific role
+    unknown @0;       # Backend could not determine
+    primary @1;   # Primary device (user's main device)
+    companion @2;   # Companion device (phone + watch)
+    pairable @3;   # Can be paired with other devices
+    accessory @4;   # Accessory (keyboard, mouse, headset)
+    embedded @5;   # Embedded device (sensor, controller)
+    virtual @6;   # Virtual device (VM, container)
+    other @7;   # Other role
+    custom @8;   # Backend-specific role
 }
 
 # Audit-8: Device trust level (graduated beyond bound/unbound).
 enum DeviceTrustLevel {
-    full       @0;   # Full trust (paired, authenticated)
-    restricted @1;   # Restricted trust (limited capabilities)
-    sandboxed  @2;   # Sandboxed (untrusted, limited access)
-    unknown    @3;   # Trust level unknown
-    revoked    @4;   # Trust has been revoked
-    custom     @5;   # Backend-specific trust level
+    unknown @0;   # Trust level unknown
+    full @1;   # Full trust (paired, authenticated)
+    restricted @2;   # Restricted trust (limited capabilities)
+    sandboxed @3;   # Sandboxed (untrusted, limited access)
+    revoked @4;   # Trust has been revoked
+    custom @5;   # Backend-specific trust level
 }
 
 enum BindState {
-    unbound @0;
-    binding @1;
-    bound @2;
-    broken @3;
-    orphaned @4;
-    other @5;
-    # Backend-specific bind state.
-    custom @6;
+    unknown @0;       # Backend could not determine
+    unbound @1;
+    binding @2;
+    bound @3;
+    broken @4;
+    orphaned @5;
+    other @6;
+    custom @7;
 }
 
 struct NumericIds {
@@ -128,16 +130,19 @@ struct NumericIds {
     class @3 :UInt32;
     subClass @4 :UInt32;
     serial @5 :Text;
+    extensions @6 :T.StringMap; # open; backend-declared keys
 }
 
 struct DeviceCap {
     name @0 :Text;
     payload @1 :List(Property);
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 struct Property {
     key @0 :Text;
     value @1 :Text;
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 struct CapRef {
@@ -161,6 +166,7 @@ struct DeviceFilter {
     groupId @8 :UInt32;
     # Audit-8: Filter by mesh capability.
     meshCapable @9 :Bool;
+    extensions @10 :T.StringMap; # open; backend-declared keys
 }
 
 struct DeviceChange {
@@ -191,12 +197,14 @@ struct BoundDevice {
     id @0 :T.DeviceId;
     driver @1 :Text;
     boundAt @2 :T.Timestamp;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 struct UnboundDevice {
     id @0 :T.DeviceId;
     previousDriver @1 :Text;
     reason @2 :Text;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 interface DeviceService {
@@ -311,6 +319,7 @@ struct DeviceGroup {
     deviceIds @2 :List(T.DeviceId);
     # Group description.
     description @3 :Text;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Audit-8: Device Attestation ───────────────────────────────────────
@@ -326,6 +335,7 @@ struct DeviceAttestation {
     firmwareVersion @3 :T.Version;
     # Whether attestation was successful.
     verified @4 :Bool;
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Audit-8: Device Mesh Capability ───────────────────────────────────
@@ -339,6 +349,7 @@ struct DeviceMeshCapability {
     meshProtocol @2 :Text;
     # neighboring devices in the mesh.
     meshNeighbors @3 :List(T.DeviceId);
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Audit-8: Device Continuity (Handoff) ──────────────────────────────
@@ -354,14 +365,16 @@ struct DeviceContinuity {
     taskType @3 :Text;
     # Continuity state.
     state @4 :ContinuityState;
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 enum ContinuityState {
-    pending   @0;   # Handoff initiated, waiting for acceptance
-    active    @1;   # Handoff accepted, task running
-    completed @2;   # Handoff completed successfully
-    failed    @3;   # Handoff failed
-    custom    @4;   # Backend-specific state
+    unknown @0;       # Backend could not determine
+    pending @1;   # Handoff initiated, waiting for acceptance
+    active @2;   # Handoff accepted, task running
+    completed @3;   # Handoff completed successfully
+    failed @4;   # Handoff failed
+    custom @5;   # Backend-specific state
 }
 
 # ── Audit-8: Device Power State ───────────────────────────────────────
@@ -381,11 +394,12 @@ struct DevicePowerState {
 }
 
 enum PowerMode {
-    active    @0;   # Full power
-    lowPower  @1;   # Low power mode
-    sleep     @2;   # Sleep mode
-    hibernate @3;   # Hibernate mode
-    custom    @4;   # Backend-specific power mode
+    unknown @0;       # Backend could not determine
+    active @1;   # Full power
+    lowPower @2;   # Low power mode
+    sleep @3;   # Sleep mode
+    hibernate @4;   # Hibernate mode
+    custom @5;   # Backend-specific power mode
 }
 
 # ── Audit-8: Power State Subscription ─────────────────────────────────
@@ -451,6 +465,7 @@ struct DeviceEdge {
     to @1 :T.DeviceId;
     # Edge type (e.g., "parent", "peer", "mesh").
     edgeType @2 :Text;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Audit-8: Device Policy (false positive: device_policy.capnp) ──────
@@ -468,6 +483,7 @@ struct DevicePolicy {
     geofenced @4 :Bool;
     # Geofence region (empty = no geofence).
     geofenceRegion @5 :Text;
+    extensions @6 :T.StringMap; # open; backend-declared keys
 }
 
 # ═══════════════════════════════════════════════════════════════════════
@@ -556,6 +572,7 @@ struct DriverHealthChange {
     before @1 :T.DriverState;
     after @2 :T.DriverState;
     reason @3 :Text;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Driver Lifecycle ────────────────────────────────────────
@@ -589,11 +606,12 @@ interface DriverLifecycle {
 }
 
 enum ProbeResult {
-    matched   @0;
-    maybe     @1;
-    rejected  @2;
-    failed    @3;
-    custom    @4;
+    unknown @0;       # Backend could not determine
+    matched @1;
+    maybe @2;
+    rejected @3;
+    failed @4;
+    custom @5;
 }
 
 # ── Driver Restart Policy ───────────────────────────────────
@@ -613,8 +631,9 @@ struct DriverRestartPolicy {
 }
 
 enum ExhaustedAction {
-    disable @0;       # stop trying; surface to user
-    panic @1;         # consider this a system failure
-    ignore @2;        # operator's problem
-    custom @3;
+    unknown @0;       # Backend could not determine
+    disable @1;       # stop trying; surface to user
+    panic @2;         # consider this a system failure
+    ignore @3;        # operator's problem
+    custom @4;
 }

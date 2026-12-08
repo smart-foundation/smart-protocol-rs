@@ -150,6 +150,7 @@ struct ComponentHealth {
     quarantined @5 :Bool;
     # Consecutive failures since the last success.
     consecutiveFailures @6 :UInt32;
+    extensions @7 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Metrics ─────────────────────────────────────────────────────────────
@@ -202,11 +203,12 @@ struct Quantile {
 }
 
 enum MetricType {
-    counter @0;
-    gauge @1;
-    histogram @2;
-    summary @3;
-    custom @4;
+    unknown @0;       # Backend could not determine
+    counter @1;
+    gauge @2;
+    histogram @3;
+    summary @4;
+    custom @5;
 }
 
 struct MetricFilter {
@@ -253,11 +255,13 @@ struct CrashDump {
     # parsing in every consumer.
     registers @6 :T.StringDataMap;
     createdAt @7 :T.Timestamp;
+    extensions @8 :T.StringMap; # open; backend-declared keys
 }
 
 struct ThreadBacktrace {
     threadId @0 :T.ThreadId;
     frames @1 :List(StackFrame);
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 struct StackFrame {
@@ -272,6 +276,7 @@ struct StackFrame {
     # Backend-chosen inline frame flag; consumers must not assume the
     # backend can answer.
     inlined @6 :Bool;
+    extensions @7 :T.StringMap; # open; backend-declared keys
 }
 
 struct LoadedModule {
@@ -289,6 +294,7 @@ struct DebugInfo {
     # Open format token (DWARF, PDB, symtab, or a 2046 one).
     format @2 :Text;
     uploadedAt @3 :T.Timestamp;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 struct CrashDumpFilter {
@@ -319,6 +325,7 @@ struct DiagnosticReport {
     generatedAt @2 :T.Timestamp;
     # True when any section or the section list hit a bound.
     truncated @3 :Bool;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 struct DiagnosticSection {
@@ -340,6 +347,7 @@ struct ProfileData {
     startedAt @3 :T.Timestamp;
     duration @4 :T.Duration;
     truncated @5 :Bool;
+    extensions @6 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Trace events ────────────────────────────────────────────────────────

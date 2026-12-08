@@ -136,6 +136,7 @@ struct SystemInfo {
     arch @3 :Text;
     uptime @4 :T.Duration;
     # What the backend chose to report beyond the fields above.
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 struct SystemExtensionInfo {
@@ -148,6 +149,7 @@ struct SystemExtensionInfo {
     capabilityIds @4 :List(T.CapabilityId);
     # Open description of what the extension is for.
     description @5 :Text;
+    extensions @6 :T.StringMap; # open; backend-declared keys
 }
 
 # A change to the capability set. Named fields, not `oldValue`/
@@ -162,4 +164,5 @@ struct CapabilityChange {
     # False means this is the first observation of the token.
     transitionObserved @2 :Bool;
     at @3 :T.MonotonicTimestamp;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }

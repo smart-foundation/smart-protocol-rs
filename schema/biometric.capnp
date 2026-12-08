@@ -113,6 +113,7 @@ struct BiometricAvailability {
     failedAttempts @6 :UInt32;
     lockout @7 :BiometricLockoutInfo;
     isLockedOut @8 :Bool;
+    extensions @9 :T.StringMap; # open; backend-declared keys
 }
 
 struct BiometricLockoutInfo {
@@ -383,15 +384,16 @@ struct EnrollProgress {
 }
 
 enum EnrollStep {
-    waitingForSensor @0;
-    partialEnrollment @1;
-    captureComplete @2;
-    processing @3;
-    qualityCheck @4;
-    templateStored @5;
-    complete @6;
-    failed @7;
-    custom @8;
+    unknown @0;       # Backend could not determine
+    waitingForSensor @1;
+    partialEnrollment @2;
+    captureComplete @3;
+    processing @4;
+    qualityCheck @5;
+    templateStored @6;
+    complete @7;
+    failed @8;
+    custom @9;
 }
 
 # Structured liveness detection result.
@@ -434,6 +436,7 @@ struct HardwareErrorEvent {
     errorCode @1 :Text;
     description @2 :Text;
     timestamp @3 :T.Timestamp;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 # Audit-7: calibration due event.
@@ -453,11 +456,13 @@ struct TemplateEvent {
     templateId @0 :T.BiometricTemplateId;
     modality @1 :Text;
     timestamp @2 :T.Timestamp;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 struct HardwareChangedEvent {
     hardware @0 :List(BiometricHardware);
     timestamp @1 :T.Timestamp;
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 # ══════════════════════════════════════════════════════════════════════

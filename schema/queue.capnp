@@ -218,6 +218,7 @@ struct QueueInfo {
     maxMessageBytes @13 :UInt64;
     # Highest sequence ever assigned, for replay positioning.
     latestSequence @14 :UInt64;
+    extensions @15 :T.StringMap; # open; backend-declared keys
 }
 
 # Named `QueueStatistics` because notification.capnp has an unrelated
@@ -282,6 +283,7 @@ struct QueueEncryption {
     keyId @1 :T.KeyId;
     # Open algorithm token — a 2046 cipher needs no ordinal.
     algorithm @2 :Text;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 struct ReplayOffset {
@@ -316,10 +318,11 @@ struct FlowControl {
 }
 
 enum OverflowPolicy {
-    refuseNewest @0;
-    dropOldest @1;
-    blockProducer @2;
-    custom @3;
+    unknown @0;       # Backend could not determine
+    refuseNewest @1;
+    dropOldest @2;
+    blockProducer @3;
+    custom @4;
 }
 
 # ── Message lifecycle ───────────────────────────────────────────────────
@@ -344,6 +347,7 @@ struct ConsumerGroup {
     members @4 :List(T.ProcessId);
     # Position the group last consumed to, for resumption.
     committedSequence @5 :UInt64;
+    extensions @6 :T.StringMap; # open; backend-declared keys
 }
 
 enum ConsumerStrategy {

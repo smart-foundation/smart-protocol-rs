@@ -30,19 +30,16 @@ struct LocationRef {
     timestamp @0 :T.Timestamp;
     # Location snapshot.
     location @1 :LocationData;
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Privacy Level ────────────────────────────────────────────────────────
 
 enum PrivacyLevel {
-    # Coarse: city-level only.
-    coarse @0;
-    # Fine: street-level.
-    fine @1;
-    # Exact: full precision.
-    exact @2;
-    # None: location sharing disabled.
-    none @3;
+    none @0;
+    coarse @1;
+    fine @2;
+    exact @3;
     custom @4;
 }
 
@@ -55,6 +52,7 @@ struct AccuracyZone {
     accuracy @1 :LocationAccuracy;
     # Whether this zone requires indoor positioning.
     requiresIndoor @2 :Bool;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Locations ─────────────────────────────────────────────────────────────
@@ -169,12 +167,13 @@ struct LocationStatus {
 }
 
 enum LocationAccuracy {
-    best @0;
-    high @1;
-    medium @2;
-    low @3;
-    minimal @4;
-    custom @5;
+    unknown @0;       # Backend could not determine
+    best @1;
+    high @2;
+    medium @3;
+    low @4;
+    minimal @5;
+    custom @6;
 }
 
 # ═══════════════════════════════════════════════════════════════════════
@@ -188,11 +187,12 @@ enum LocationAccuracy {
 # ── Positioning Mode ──────────────────────────────────────────
 
 enum PositioningMode {
-    outdoor @0;         # GPS/satellite positioning
-    indoor @1;          # BLE beacon, ultrasound, Wi-Fi RTT
-    blended @2;         # Outdoor/indoor seamless transition
-    spatial @3;         # AR/VR 6DoF spatial positioning
-    custom @4;
+    unknown @0;       # Backend could not determine
+    outdoor @1;         # GPS/satellite positioning
+    indoor @2;          # BLE beacon, ultrasound, Wi-Fi RTT
+    blended @3;         # Outdoor/indoor seamless transition
+    spatial @4;         # AR/VR 6DoF spatial positioning
+    custom @5;
 }
 
 # ── Indoor Positioning ────────────────────────────────────────
@@ -212,13 +212,14 @@ struct IndoorPosition {
 }
 
 enum IndoorMethod {
-    bleBeacon @0;       # BLE beacon trilateration
-    ultrasound @1;      # Ultrasound time-of-flight
-    wifiRtt @2;         # Wi-Fi RTT (802.11mc)
-    magnetic @3;        # Magnetic field fingerprinting
-    uwb @4;             # Ultra-wideband
-    hybrid @5;          # Multiple methods combined
-    custom @6;
+    unknown @0;       # Backend could not determine
+    bleBeacon @1;       # BLE beacon trilateration
+    ultrasound @2;      # Ultrasound time-of-flight
+    wifiRtt @3;         # Wi-Fi RTT (802.11mc)
+    magnetic @4;        # Magnetic field fingerprinting
+    uwb @5;             # Ultra-wideband
+    hybrid @6;          # Multiple methods combined
+    custom @7;
 }
 
 # ── AR/VR Spatial Pose ────────────────────────────────────────
@@ -236,6 +237,7 @@ struct GeoFence {
     onExit @3 :Text;
     # Whether this fence is currently active.
     active @4 :Bool;
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 struct GeoFenceGeometry {
@@ -263,13 +265,15 @@ struct GeoFenceEvent {
     timestamp @3 :T.Timestamp;
     # Location at the time of the event.
     location @4 :LocationData;
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 enum GeoFenceEventType {
-    entered @0;
-    exited @1;
-    dwell @2;           # Stayed inside for threshold duration
-    custom @3;
+    unknown @0;       # Backend could not determine
+    entered @1;
+    exited @2;
+    dwell @3;           # Stayed inside for threshold duration
+    custom @4;
 }
 
 # ── Location History ──────────────────────────────────────────
@@ -308,6 +312,7 @@ struct GeoFenceAttestationResult {
         ok @0 :GeoFenceAttestation;
         error @1 :T.Error;
     }
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 struct GeoFenceVerificationResult {
@@ -315,4 +320,5 @@ struct GeoFenceVerificationResult {
         ok @0 :Void;
         error @1 :T.Error;
     }
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }

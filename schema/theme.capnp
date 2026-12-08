@@ -246,6 +246,7 @@ struct ThemeTypography {
     labelLarge     @12 :TextStyle;
     labelMedium    @13 :TextStyle;
     labelSmall     @14 :TextStyle;
+    extensions @15 :T.StringMap; # open; backend-declared keys
 }
 
 struct TextStyle {
@@ -254,6 +255,7 @@ struct TextStyle {
     fontSize     @2 :FontSize;
     lineHeight   @3 :LineHeight;
     letterSpacing @4 :LetterSpacing;
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 struct FontSize    { points @0 :Float32; }
@@ -294,6 +296,7 @@ struct ThemeMotion {
     standard    @6 :T.AnimationSpec;
     emphasized  @7 :T.AnimationSpec;
     legacy      @8 :T.AnimationSpec;
+    extensions @9 :T.StringMap; # open; backend-declared keys
 }
 
 # A named theme variant offered by the backend.
@@ -305,6 +308,7 @@ struct ThemeVariant {
     isActive    @3 :Bool;
     isUserInstalled @4 :Bool;
     metadata    @5 :List(T.Meta);
+    extensions @6 :T.StringMap; # open; backend-declared keys
 }
 
 # Summary of an installed theme (used by listThemesPaged).
@@ -326,6 +330,7 @@ struct ThemeInfo {
     # Tags (UI controls can filter by tag).
     tags            @9 :List(Text);
     metadata        @10 :List(T.Meta);
+    extensions @11 :T.StringMap; # open; backend-declared keys
 }
 
 # What the backend can actually do. Booleans, not an enum: a new capability
@@ -350,6 +355,7 @@ struct ThemeSchedule {
     entries @0 :List(ScheduleEntry);
     timezone @1 :Text;
     enabled @2 :Bool;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 struct ScheduleEntry {
@@ -360,6 +366,7 @@ struct ScheduleEntry {
     endTime   @1 :Text;
     themeId @2 :T.ThemeId;
     transitionDuration @3 :T.Duration;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 # ══════════════════════════════════════════════════════════════════════

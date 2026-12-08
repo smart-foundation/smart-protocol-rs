@@ -86,6 +86,7 @@ struct BootHandoff {
     # Modules as opaque regions (see Module): bytes already mapped, never
     # copied into the message.
     modules          @7 :List(Module);
+    extensions @8 :T.StringMap; # open; backend-declared keys
 }
 
 # ── The manifest ───────────────────────────────────────────────────────
@@ -169,12 +170,13 @@ struct StageTiming {
 # The stage chain. `custom` covers a 2046 stage (payload verification, a
 # firmware second phase) without extending an eternal enum.
 enum BootStage {
-    firmware @0;
-    bootloader @1;
-    kernel @2;
-    init @3;
-    userspace @4;
-    custom @5;
+    unknown @0;       # Backend could not determine
+    firmware @1;
+    bootloader @2;
+    kernel @3;
+    init @4;
+    userspace @5;
+    custom @6;
 }
 
 struct MemoryRegion {
@@ -265,18 +267,13 @@ struct KernelSelectionSet {
 }
 
 enum KernelSelectionSource {
-    # Nothing selected: single-envelope boot, control fell through. The
-    # common case on a normal boot, and it is stated, not implied.
-    fallthrough @0;
-    # The default entry of `available`, applied without user input.
-    defaultEntry @1;
-    # A human chose from the boot menu.
-    interactiveMenu @2;
-    # A supervisor, hypervisor or configuration chose it.
-    externalRequest @3;
-    # Previous boot failed; this was a failover.
-    failover @4;
-    custom @5;
+    unknown @0;       # Backend could not determine
+    fallthrough @1;
+    defaultEntry @2;
+    interactiveMenu @3;
+    externalRequest @4;
+    failover @5;
+    custom @6;
 }
 
 # One selectable kernel. `implementationId` is opaque; the format,
@@ -293,6 +290,7 @@ struct KernelSelection {
     # Architecture as an open token ("x86_64", "aarch64", "riscv64", …).
     architecture @4 :Text;
     # Open metadata: anything else the boot menu wants to show.
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Images ─────────────────────────────────────────────────────────────
@@ -622,6 +620,7 @@ struct SecureBootState {
     # Trust-chain items measured by each stage.
     chainItems @6 :List(BootChainItem);
     # Open metadata: what the backend chose to report.
+    extensions @7 :T.StringMap; # open; backend-declared keys
 }
 
 struct PcrMeasurement {
@@ -664,12 +663,14 @@ struct AttestationVerificationResult {
     # When verification was performed.
     verifiedAt @3 :T.Timestamp;
     # Open metadata: which trust root, which verifier, what was skipped.
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 struct AttestationItemResult {
     stage @0 :BootStage;
     valid @1 :Bool;
     error @2 :T.Error;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Boot state and events ──────────────────────────────────────────────
@@ -690,6 +691,7 @@ struct BootState {
     totalDuration @3 :T.Duration;
     # Failures recorded during this boot, in order. Empty means none.
     failures @4 :List(CommFailure);
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 struct BootEvent {
@@ -708,6 +710,7 @@ struct CommFailure {
     retryHint @2 :T.Duration;
     # Canonical recovery vocabulary (types.capnp), not a local copy.
     recoveryAction @3 :T.RecoveryAction;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 struct BootDiagnostic {
@@ -717,6 +720,7 @@ struct BootDiagnostic {
     timestamp @3 :T.Timestamp;
     # Duration of the operation being diagnosed.
     duration @4 :T.Duration;
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 interface BootSubscription {

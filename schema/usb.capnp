@@ -168,6 +168,7 @@ struct UsbDevice {
     authorized    @11 :Bool;
     # When the device became attached.
     attachedAt    @12 :T.Timestamp;
+    extensions @13 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Link rate: an OPAQUE BIT RATE ─────────────────────────────────────────
@@ -194,27 +195,30 @@ struct UsbDevice {
 
 # USB endpoint transfer type (bmAttributes bits 0-1).
 enum UsbTransferType {
-    control     @0;   # Control transfers (setup, status)
-    isochronous @1;   # Isochronous transfers (real-time data)
-    bulk        @2;   # Bulk transfers (large data, no timing guarantee)
-    interrupt   @3;   # Interrupt transfers (periodic, low-latency)
-    custom      @4;   # Backend-specific transfer type
+    unknown @0;       # Backend could not determine
+    control @1;   # Control transfers (setup, status)
+    isochronous @2;   # Isochronous transfers (real-time data)
+    bulk @3;   # Bulk transfers (large data, no timing guarantee)
+    interrupt @4;   # Interrupt transfers (periodic, low-latency)
+    custom @5;   # Backend-specific transfer type
 }
 
 # USB-C power role negotiation.
 enum UsbPowerRole {
-    source   @0;   # Provides VBUS power
-    sink     @1;   # Consumes VBUS power
-    dualRole @2;   # Can be either source or sink
-    custom   @3;   # Backend-specific power role
+    unknown @0;       # Backend could not determine
+    source @1;   # Provides VBUS power
+    sink @2;   # Consumes VBUS power
+    dualRole @3;   # Can be either source or sink
+    custom @4;   # Backend-specific power role
 }
 
 # USB-C data role negotiation.
 enum UsbDataRole {
-    host     @0;   # USB host (downstream)
-    device   @1;   # USB device (upstream)
-    dualRole @2;   # Can be either host or device
-    custom   @3;   # Backend-specific data role
+    unknown @0;       # Backend could not determine
+    host @1;   # USB host (downstream)
+    device @2;   # USB device (upstream)
+    dualRole @3;   # Can be either host or device
+    custom @4;   # Backend-specific data role
 }
 
 struct UsbDeviceInfo {
@@ -223,6 +227,7 @@ struct UsbDeviceInfo {
     # Raw descriptor bytes (may be large). Inline when small, buffer-handle
     # when the descriptor tree exceeds 1KB.
     descriptors @2 :T.DataHandle;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 struct UsbInterface {
@@ -237,6 +242,7 @@ struct UsbInterface {
     endpoints         @5 :List(UsbEndpoint);
     # Driver string the backend has bound to this interface (if any).
     driver            @6 :Text;
+    extensions @7 :T.StringMap; # open; backend-declared keys
 }
 
 struct UsbEndpoint {
@@ -253,9 +259,10 @@ struct UsbEndpoint {
 }
 
 enum EndpointDirection {
-    in     @0;
-    out    @1;
-    custom @2;
+    unknown @0;       # Backend could not determine
+    in @1;
+    out @2;
+    custom @3;
 }
 
 # ── USB Power Delivery ────────────────────────────────────────────────
@@ -281,15 +288,17 @@ struct UsbPowerDelivery {
     activePdoIndex @8 :UInt32;
     # Available PDOs from the power source.
     availablePdos @9 :List(UsbPdo);
+    extensions @10 :T.StringMap; # open; backend-declared keys
 }
 
 enum UsbChargingState {
-    idle       @0;   # Not charging
-    charging   @1;   # Actively charging
-    discharging @2;  # Providing power (battery-powered)
-    full       @3;   # Battery full
-    error      @4;   # Charging error
-    custom     @5;   # Backend-specific charging state
+    unknown @0;       # Backend could not determine
+    idle @1;   # Not charging
+    charging @2;   # Actively charging
+    discharging @3;  # Providing power (battery-powered)
+    full @4;   # Battery full
+    error @5;   # Charging error
+    custom @6;   # Backend-specific charging state
 }
 
 struct UsbPdo {
@@ -301,6 +310,7 @@ struct UsbPdo {
     current @2 :Float32;
     # Maximum current in amperes.
     maxCurrent @3 :Float32;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 # ── USB-C Alt Mode ────────────────────────────────────────────────────
@@ -317,12 +327,13 @@ struct UsbAltMode {
 }
 
 enum UsbAltModeProtocol {
-    displayPort @0;   # DisplayPort Alt Mode
-    hdmi        @1;   # HDMI Alt Mode
-    pcie        @2;   # PCIe Alt Mode (Thunderbolt)
-    usb3        @3;   # USB 3.x Alt Mode
-    mhl         @4;   # MHL (Mobile High-Definition Link)
-    custom      @5;   # Vendor-specific alt mode
+    unknown @0;       # Backend could not determine
+    displayPort @1;   # DisplayPort Alt Mode
+    hdmi @2;   # HDMI Alt Mode
+    pcie @3;   # PCIe Alt Mode (Thunderbolt)
+    usb3 @4;   # USB 3.x Alt Mode
+    mhl @5;   # MHL (Mobile High-Definition Link)
+    custom @6;   # Vendor-specific alt mode
 }
 
 # ── USB-C Cable Information ───────────────────────────────────────────
@@ -345,13 +356,14 @@ struct UsbCableInfo {
     vendorName @6 :Text;
     # Cable product name (empty = unknown).
     productName @7 :Text;
+    extensions @8 :T.StringMap; # open; backend-declared keys
 }
 
 enum UsbCableOrientation {
-    normal   @0;   # Normal orientation
-    flipped  @1;   # Flipped orientation
-    unknown  @2;   # Orientation unknown
-    custom   @3;   # Backend-specific orientation state
+    unknown @0;   # Orientation unknown
+    normal @1;   # Normal orientation
+    flipped @2;   # Flipped orientation
+    custom @3;   # Backend-specific orientation state
 }
 
 # ── USB Authentication ────────────────────────────────────────────────
@@ -385,6 +397,7 @@ struct UsbAuthState {
     deviceIdentity @2 :Text;
     # Authentication method used (e.g., "usb-auth-2.0", "custom").
     authMethod @3 :Text;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 struct UsbAuthResult {
@@ -392,6 +405,7 @@ struct UsbAuthResult {
         success @0 :UsbAuthState;
         error   @1 :T.Error;
     }
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 # ── USB Power Budget ──────────────────────────────────────────────────
@@ -458,6 +472,7 @@ struct UsbDeviceQuirks {
     quirks @1 :List(Text);
     # Bitmask of workaround flags (backend-defined).
     workaroundFlags @2 :UInt32;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 # ── USB Topology ──────────────────────────────────────────────────────
@@ -469,6 +484,7 @@ struct UsbTopology {
     totalPorts @1 :UInt32;
     # Maximum depth of the hub tree.
     maxDepth @2 :UInt8;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 struct UsbHub {
@@ -478,6 +494,7 @@ struct UsbHub {
     ports @1 :List(UsbPort);
     # Hub depth in the tree (0 = root hub).
     depth @2 :UInt8;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 struct UsbPort {
@@ -491,6 +508,7 @@ struct UsbPort {
     powered @3 :Bool;
     # Whether this port supports USB4.
     supportsUsb4 @4 :Bool;
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Events ────────────────────────────────────────────────────────────
@@ -535,7 +553,8 @@ struct UsbEvent {
 
 struct UnknownUsbEvent {
     typeId @0 :UInt64;
-    payload @1 :Data;
+    payload @1 :T.DataHandle;
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 # ── USB PD Negotiation API (audit-8 What's Still Missing) ──
@@ -601,6 +620,7 @@ struct UsbHostCaps {
     hostClass @2 :Text;
     # Number of root hub ports.
     rootHubPorts @3 :UInt8;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 struct UsbTopoNode {
@@ -616,7 +636,7 @@ struct UsbTopoNode {
     configs @4 :List(Data);
     union {
         hub @5 :UsbHubInfo;
-        composite @6 :List(UInt8);
+        composite @6 :T.DataHandle;
         custom @7 :Void;
     }
 }
@@ -624,15 +644,17 @@ struct UsbTopoNode {
 struct UsbHubInfo {
     numPorts @0 :UInt8;
     # Per-port status (driver-defined length).
-    portStatus @1 :List(UInt32);
+    portStatus @1 :T.DataHandle;
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 enum UsbTransferDirection {
-    out @0;
-    in @1;
-    setupOut @2;
-    setupIn @3;
-    custom @4;
+    unknown @0;       # Backend could not determine
+    out @1;
+    in @2;
+    setupOut @3;
+    setupIn @4;
+    custom @5;
 }
 
 # A completed transfer. The previous shape nested an anonymous

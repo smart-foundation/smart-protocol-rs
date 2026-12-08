@@ -40,16 +40,17 @@ using T = import "types.capnp";
 # media type references become necessary.
 
 enum MediaType {
-    plain @0;
-    photo @1;
-    envelope @2;
-    letterhead @3;
-    bond @4;
-    recycled @5;
-    continuous @6;
-    label @7;
-    receipt @8;
-    custom @9;
+    unknown @0;       # Backend could not determine
+    plain @1;
+    photo @2;
+    envelope @3;
+    letterhead @4;
+    bond @5;
+    recycled @6;
+    continuous @7;
+    label @8;
+    receipt @9;
+    custom @10;
 }
 
 interface Print {
@@ -131,13 +132,15 @@ struct Printer {
     state @6 :PrinterState;
     capabilities @7 :PrinterCapabilities;
     defaults @8 :PrintOptions;
+    extensions @9 :T.StringMap; # open; backend-declared keys
 }
 
 enum PrinterState {
-    idle @0;
-    processing @1;
-    stopped @2;
-    custom @3;
+    unknown @0;       # Backend could not determine
+    idle @1;
+    processing @2;
+    stopped @3;
+    custom @4;
 }
 
 struct PrinterCapabilities {
@@ -150,22 +153,25 @@ struct PrinterCapabilities {
     # struct would be more precise but is deferred to avoid ordinal changes.
     maxResolution @4 :UInt32;
     supported @5 :Bool;
+    extensions @6 :T.StringMap; # open; backend-declared keys
 }
 
 enum PrintFormat {
-    pdf @0;
-    postscript @1;
-    png @2;
-    jpeg @3;
-    svg @4;
-    custom @5;
+    unknown @0;       # Backend could not determine
+    pdf @1;
+    postscript @2;
+    png @3;
+    jpeg @4;
+    svg @5;
+    custom @6;
 }
 
 enum ColorMode {
-    color @0;
-    monochrome @1;
-    grayscale @2;
-    custom @3;
+    unknown @0;       # Backend could not determine
+    color @1;
+    monochrome @2;
+    grayscale @3;
+    custom @4;
 }
 
 enum DuplexMode {
@@ -185,6 +191,7 @@ struct PageSize {
     widthPoints @3 :UInt32;
     # Height in PostScript points (1 point = 1/72 inch).
     heightPoints @4 :UInt32;
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 struct PrintRequest {
@@ -193,6 +200,7 @@ struct PrintRequest {
     source @1 :T.DataHandle;
     format @2 :PrintFormat;
     options @3 :PrintOptions;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 struct PrintOptions {
@@ -209,12 +217,13 @@ struct PrintOptions {
     # Media type (audit-4: changed from bare Text to typed MediaType enum).
     mediaType @9 :MediaType;
     quality @10 :PrintQuality;
+    extensions @11 :T.StringMap; # open; backend-declared keys
 }
 
 struct PrintRange {
     union {
         all @0 :Void;
-        pages @1 :List(UInt32);
+        pages @1 :T.DataHandle;
         range @2 :PageRange;
         # A selection form the contract has not named (a named selection, a
         # bookmark, a whole document set). The alternative is a backend
@@ -230,18 +239,20 @@ struct PageRange {
 }
 
 enum Orientation {
-    portrait @0;
-    landscape @1;
-    auto @2;
-    custom @3;
+    unknown @0;       # Backend could not determine
+    portrait @1;
+    landscape @2;
+    auto @3;
+    custom @4;
 }
 
 enum PrintQuality {
-    draft @0;
-    normal @1;
-    high @2;
-    photo @3;
-    custom @4;
+    unknown @0;       # Backend could not determine
+    draft @1;
+    normal @2;
+    high @3;
+    photo @4;
+    custom @5;
 }
 
 struct PrintJob {
@@ -254,17 +265,19 @@ struct PrintJob {
     progress @5 :UInt32;
     created @6 :T.Timestamp;
     completed @7 :T.Timestamp;
+    extensions @8 :T.StringMap; # open; backend-declared keys
 }
 
 enum JobState {
-    pending @0;
-    held @1;
-    processing @2;
-    stopped @3;
-    cancelled @4;
-    aborted @5;
-    completed @6;
-    custom @7;
+    unknown @0;       # Backend could not determine
+    pending @1;
+    held @2;
+    processing @3;
+    stopped @4;
+    cancelled @5;
+    aborted @6;
+    completed @7;
+    custom @8;
 }
 
 # ═══════════════════════════════════════════════════════════════════════
@@ -293,6 +306,7 @@ struct PrintAccounting {
     totalColorPages @1 :UInt64;
     estimatedCost @2 :Float32;
     currency @3 :Text;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Scan Capability (MFP) ──
@@ -308,25 +322,28 @@ struct PrintColorProfile {
     colorSpace @0 :PrintColorSpace;
     renderingIntent @1 :PrintRenderingIntent;
     iccProfileData @2 :T.DataHandle;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 enum PrintColorSpace {
-    srgb @0;
-    adobeRgb @1;
-    cmyk @2;
-    cmykK @3;
-    lab @4;
-    other @5;
-    custom @6;
+    unknown @0;       # Backend could not determine
+    srgb @1;
+    adobeRgb @2;
+    cmyk @3;
+    cmykK @4;
+    lab @5;
+    other @6;
+    custom @7;
 }
 
 enum PrintRenderingIntent {
-    perceptual @0;
-    relativeColorimetric @1;
-    saturation @2;
-    absoluteColorimetric @3;
-    other @4;
-    custom @5;
+    unknown @0;       # Backend could not determine
+    perceptual @1;
+    relativeColorimetric @2;
+    saturation @3;
+    absoluteColorimetric @4;
+    other @5;
+    custom @6;
 }
 
 # ── Print Cost Estimate ──
@@ -335,6 +352,7 @@ struct PrintCostEstimate {
     currency @1 :Text;
     colorPages @2 :UInt32;
     monoPages @3 :UInt32;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Print Transport ──
@@ -353,6 +371,7 @@ struct IccProfile {
     colorSpace @2 :PrintColorSpace;
     profileData @3 :T.DataHandle;
     isDefault @4 :Bool;
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Print Queue Scheduling (audit-8 What's Still Missing) ──
@@ -360,6 +379,7 @@ struct PrintScheduling {
     scheduledTime @0 :T.Timestamp;
     priority @1 :UInt8;
     quotaGroup @2 :Text;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Ink/Toner Monitoring (audit-8 What's Still Missing) ──
@@ -371,12 +391,13 @@ struct ConsumableStatus {
 }
 
 enum ConsumableType {
-    ink @0;
-    toner @1;
-    wasteToner @2;
-    maintenanceKit @3;
-    other @4;
-    custom @5;
+    unknown @0;       # Backend could not determine
+    ink @1;
+    toner @2;
+    wasteToner @3;
+    maintenanceKit @4;
+    other @5;
+    custom @6;
 }
 
 # ── 3D Printing (audit-8 What's Still Missing) ──
@@ -385,4 +406,5 @@ struct Print3dConfig {
     layerHeight @1 :Float32;
     infillDensity @2 :Float32;
     supportEnabled @3 :Bool;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }

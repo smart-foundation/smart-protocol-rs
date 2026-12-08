@@ -70,7 +70,7 @@ using T = import "types.capnp";
 #     known-network bookkeeping around wifiConnect (forgetWifiNetwork @77,
 #     listKnownWifiNetworks @78, KnownWifiNetwork), the routing table
 #     (getRoutes @79, setRoutes @80, Route), and system proxy
-#     configuration (getProxyConfig @81, setProxyConfig @82, ProxyConfig —
+#     configuration (getProxyPolicy @81, setProxyPolicy @82, ProxyPolicy —
 #     the host's own proxy; web.capnp keeps the fetch-scoped one).
 #     FirewallRule gained hitCount @13 so a rule's counter is measured,
 #     never assumed.
@@ -245,8 +245,8 @@ interface Network {
     listKnownWifiNetworks @78 (pagination :T.Pagination) -> (networks :List(KnownWifiNetwork), total :UInt64);
     getRoutes @79 (pagination :T.Pagination) -> (routes :List(Route), total :UInt64);
     setRoutes @80 (interfaceId :T.NetworkInterfaceId, routes :List(Route)) -> T.VoidResult;
-    getProxyConfig @81 () -> (config :ProxyConfig);
-    setProxyConfig @82 (config :ProxyConfig) -> T.VoidResult;
+    getProxyPolicy @81 () -> (policy :ProxyPolicy);
+    setProxyPolicy @82 (policy :ProxyPolicy) -> T.VoidResult;
 }
 
 using import "capability.capnp".Capability;
@@ -397,6 +397,7 @@ struct RadioState {
     enabled @1 :Bool;
     hardBlocked @2 :Bool;
     softBlocked @3 :Bool;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 struct WifiStatus {
@@ -559,13 +560,11 @@ struct SliceConfig {
 }
 
 enum SliceIsolation {
-    # Best-effort sharing.
-    shared @0;
-    # Guaranteed minimum bandwidth.
-    guaranteed @1;
-    # Fully isolated (dedicated radio resources).
-    dedicated @2;
-    custom @3;
+    unknown @0;       # Backend could not determine
+    shared @1;
+    guaranteed @2;
+    dedicated @3;
+    custom @4;
 }
 
 struct NetworkSlice {
@@ -690,11 +689,11 @@ struct Route {
     metadata @4 :T.StringMap;
 }
 
-# System-wide proxy configuration — the host's own proxy, not a fetch
+# System-wide proxy policy — the host's own proxy, not a fetch
 # override (web.capnp owns the fetch-scoped one). `url` is an open token
 # ("http://host:port", "socks5://host:port", or a scheme that does not
 # exist yet); `bypass` is the open set of destinations that never use it.
-struct ProxyConfig {
+struct ProxyPolicy {
     enabled @0 :Bool;
     url @1 :Text;
     bypass @2 :T.StringMap;
@@ -702,18 +701,20 @@ struct ProxyConfig {
 }
 
 enum FirewallDirection {
-    inbound @0;
-    outbound @1;
-    both @2;
-    custom @3;
+    unknown @0;       # Backend could not determine
+    inbound @1;
+    outbound @2;
+    both @3;
+    custom @4;
 }
 
 enum FirewallAction {
-    accept @0;
-    drop @1;
-    reject @2;
-    log @3;
-    custom @4;
+    unknown @0;       # Backend could not determine
+    accept @1;
+    drop @2;
+    reject @3;
+    log @4;
+    custom @5;
 }
 
 struct NetworkConfig {
@@ -801,15 +802,16 @@ struct VpnConnection {
 }
 
 enum VpnState {
-    connecting @0;
-    authenticating @1;
-    assigned @2;
-    established @3;
-    paused @4;
-    reconnecting @5;
-    disconnected @6;
-    failed @7;
-    custom @8;
+    unknown @0;       # Backend could not determine
+    connecting @1;
+    authenticating @2;
+    assigned @3;
+    established @4;
+    paused @5;
+    reconnecting @6;
+    disconnected @7;
+    failed @8;
+    custom @9;
 }
 
 # ── Hotspot ─────────────────────────────────────────────────
@@ -882,10 +884,11 @@ struct AddressAssignment {
 }
 
 enum AddressFamily {
-    ipv4 @0;
-    ipv6 @1;
-    dual @2;
-    custom @3;
+    unknown @0;       # Backend could not determine
+    ipv4 @1;
+    ipv6 @2;
+    dual @3;
+    custom @4;
 }
 
 struct DnsServer {

@@ -203,6 +203,7 @@ struct SpeechSegment {
     start @2 :Float32;
     # End time of this segment in seconds from the beginning of the audio.
     end @3 :Float32;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 struct SpeakOptions {
@@ -235,6 +236,7 @@ struct Voice {
     # Open token; see the gender conformance consts below.
     gender @3 :Text;
     local @4 :Bool;
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 enum VoiceType {
@@ -264,6 +266,7 @@ struct SpeakerLabel {
     speakerId @0 :UInt32;
     confidence @1 :Float32;
     label @2 :Text;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 struct DiarizationOptions {
@@ -292,6 +295,7 @@ struct WordTiming {
     punctuation @5 :Text;
     # Open token; see the capitalization conformance consts below.
     capitalization @6 :Text;
+    extensions @7 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Emotional Styling (TTS) ───────────────────────────────────────────
@@ -314,6 +318,7 @@ struct EmphasisRange {
     endWord @1 :UInt32;
     # Open token; see the emphasis conformance consts below.
     level @2 :Text;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Voice Cloning with Provenance ──────────────────────────────────────
@@ -337,6 +342,7 @@ struct VoiceCloneRequest {
 struct VoiceCloneResult {
     voiceId @0 :T.SpeechVoiceId;
     provenance @1 :VoiceCloneProvenance;
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 struct VoiceCloneProvenance {
@@ -359,6 +365,7 @@ struct SpeechTranslationRequest {
     targetLanguage @1 :T.Language;
     voiceId @2 :T.SpeechVoiceId;
     options @3 :SpeakOptions;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 interface SpeechTranslationStream {
@@ -378,6 +385,7 @@ struct SpeechTranslationResult {
 struct LanguagePair {
     source @0 :T.Language;
     target @1 :T.Language;
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Speech-to-Text Alignment ───────────────────────────────────────────
@@ -406,6 +414,7 @@ struct WakeWordEvent {
     detectedWord @0 :Text;
     confidence @1 :Float32;
     timestamp @2 :T.Timestamp;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Audio Enhancement ──────────────────────────────────────────────────
@@ -433,11 +442,13 @@ struct EmotionResult {
 struct MultiSpeakerRequest {
     speakers @0 :List(MultiSpeakerEntry);
     options @1 :SpeakOptions;
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 struct MultiSpeakerEntry {
     voiceId @0 :T.SpeechVoiceId;
     text @1 :Text;
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 struct MultiSpeakerResult {
@@ -452,6 +463,7 @@ struct MultiSpeakerSegment {
     text @1 :Text;
     start @2 :T.Duration;
     end @3 :T.Duration;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Codec Negotiation ──────────────────────────────────────────────────
@@ -496,6 +508,7 @@ struct PronunciationRule {
     pronunciation @1 :Text;
     language @2 :T.Language;
     priority @3 :UInt32;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 interface WakeWordSubscription {

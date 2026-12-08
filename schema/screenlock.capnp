@@ -226,7 +226,8 @@ struct IdleChangedEvent {
 
 struct CustomLockEvent {
     typeId  @0 :UInt64;
-    payload @1 :Data;
+    payload @1 :T.DataHandle;
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 # ══════════════════════════════════════════════════════════════════════
@@ -239,6 +240,7 @@ struct LockScreenWidget {
     position @1 :Text;
     enabled @2 :Bool;
     permissions @3 :List(Text);
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Lock Security Policy ──
@@ -256,6 +258,7 @@ struct HostileEnvironmentSignal {
     confidence @1 :Float32;
     timestamp @2 :T.Timestamp;
     triggerSource @3 :Text;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Duress Credential ──
@@ -271,6 +274,7 @@ struct BiometricStepUp {
     stepUpMethod @1 :Text;
     stepUpTimeout @2 :T.Duration;
     required @3 :Bool;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Lock Screen Notification ──
@@ -281,6 +285,7 @@ struct LockScreenNotification {
     priority @3 :UInt32;
     sensitive @4 :Bool;
     visibleOnLock @5 :Bool;
+    extensions @6 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Wearable Presence ──
@@ -289,6 +294,7 @@ struct WearablePresence {
     proximity @1 :Bool;
     rssi @2 :Int32;
     trusted @3 :Bool;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 # ══════════════════════════════════════════════════════════════════════
@@ -379,6 +385,7 @@ struct TrustedDeviceConfig {
     lockDelaySeconds @4 :UInt32;
     # Whether to require the trusted device to be authenticated.
     requireDeviceAuth @5 :Bool;
+    extensions @6 :T.StringMap; # open; backend-declared keys
 }
 
 struct TrustedDeviceEntry {
@@ -392,12 +399,14 @@ struct TrustedDeviceEntry {
     addedAt @3 :T.Timestamp;
     # Whether this device is currently active.
     active @4 :Bool;
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 enum TrustedDeviceType {
-    bluetooth @0;
-    nfc @1;
-    uwb @2;          # Ultra-wideband (precise ranging)
-    wifi @3;         # Wi-Fi aware / hotspot
-    custom @4;
+    unknown @0;       # Backend could not determine
+    bluetooth @1;
+    nfc @2;
+    uwb @3;          # Ultra-wideband (precise ranging)
+    wifi @4;         # Wi-Fi aware / hotspot
+    custom @5;
 }

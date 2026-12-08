@@ -214,6 +214,7 @@ struct NodeUpdateResult {
 struct NodeUpdate {
     nodeId @0 :T.AccessNodeId;
     changes @1 :List(NodePropertyChange);
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 # Typed, not text: a boolean is a boolean and a number is a number, so no
@@ -221,6 +222,7 @@ struct NodeUpdate {
 struct NodePropertyChange {
     field @0 :Text;
     value @1 :T.MetaValue;
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 interface TreeSubscription {
@@ -266,20 +268,22 @@ struct TextAttribute {
     kind @2 :TextAttributeKind;
     # Attribute value (bool for flags, text for links, int for size).
     value @3 :TextAttributeValue;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 enum TextAttributeKind {
-    bold @0;
-    italic @1;
-    underline @2;
-    strikethrough @3;
-    link @4;
-    fontSize @5;
-    fontFamily @6;
-    foregroundColor @7;
-    backgroundColor @8;
-    role @9;
-    custom @10;
+    unknown @0;       # Backend could not determine
+    bold @1;
+    italic @2;
+    underline @3;
+    strikethrough @4;
+    link @5;
+    fontSize @6;
+    fontFamily @7;
+    foregroundColor @8;
+    backgroundColor @9;
+    role @10;
+    custom @11;
 }
 
 struct TextAttributeValue {
@@ -312,6 +316,7 @@ struct NodeRelationships {
     errorMessage @7 :T.AccessNodeId;
     # Additional relationships, keyed by an open type token.
     others @8 :List(NodeRelationship);
+    extensions @9 :T.StringMap; # open; backend-declared keys
 }
 
 struct NodeRelationship {
@@ -357,21 +362,23 @@ struct AccessibilityNode {
 }
 
 enum CoordinateSpace {
-    screen @0;
-    window @1;
-    parent @2;
-    content @3;
-    custom @4;
+    unknown @0;       # Backend could not determine
+    screen @1;
+    window @2;
+    parent @3;
+    content @4;
+    custom @5;
 }
 
 # ONE politeness scale. `rude` was folded in from the deleted ARIA live
 # model, so a live region can be announced at full severity.
 enum LiveRegionMode {
-    off @0;
-    polite @1;
-    assertive @2;
-    rude @3;
-    custom @4;
+    unknown @0;       # Backend could not determine
+    off @1;
+    polite @2;
+    assertive @3;
+    rude @4;
+    custom @5;
 }
 
 # ── Tree Deltas (incremental updates) ────────────────────────
@@ -379,6 +386,7 @@ enum LiveRegionMode {
 struct TreeDelta {
     nodeId @0 :T.AccessNodeId;
     changes @1 :List(TreeChange);
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 struct TreeChange {
@@ -418,16 +426,19 @@ struct BoundsChange {
 struct NameChange {
     previous @0 :Text;
     current @1 :Text;
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 struct DescriptionChange {
     previous @0 :Text;
     current @1 :Text;
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 struct ValueChange {
     previous @0 :Text;
     current @1 :Text;
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Accessibility Events ─────────────────────────────────────
@@ -463,12 +474,14 @@ struct AnnouncementEvent {
     message @1 :Text;
     politeness @2 :LiveRegionMode;
     timestamp @3 :T.Timestamp;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 struct AlertEvent {
     nodeId @0 :T.AccessNodeId;
     message @1 :Text;
     timestamp @2 :T.Timestamp;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 struct TreeChangedEvent {
@@ -481,6 +494,7 @@ struct ValueChangedEvent {
     previousValue @1 :Text;
     currentValue @2 :Text;
     timestamp @3 :T.Timestamp;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 struct SelectionChangedEvent {
@@ -630,6 +644,7 @@ struct ScrollToPointParams {
 
 struct SetValueParams {
     value @0 :Text;
+    extensions @1 :T.StringMap; # open; backend-declared keys
 }
 
 struct SelectRangeParams {
@@ -638,32 +653,33 @@ struct SelectRangeParams {
 }
 
 enum AccessibilityActionType {
-    press @0;
-    longPress @1;
-    scrollUp @2;
-    scrollDown @3;
-    scrollLeft @4;
-    scrollRight @5;
-    select @6;
-    clearSelection @7;
-    addToSelection @8;
-    removeFromSelection @9;
-    setValue @10;
-    increment @11;
-    decrement @12;
-    showContextMenu @13;
-    focus @14;
-    activate @15;
-    showTooltip @16;
-    hideTooltip @17;
-    scrollToPoint @18;
-    showOnScreen @19;
-    accessibilityFocus @20;
-    dismiss @21;
-    drag @22;
-    expand @23;
-    collapse @24;
-    custom @25;
+    unknown @0;       # Backend could not determine
+    press @1;
+    longPress @2;
+    scrollUp @3;
+    scrollDown @4;
+    scrollLeft @5;
+    scrollRight @6;
+    select @7;
+    clearSelection @8;
+    addToSelection @9;
+    removeFromSelection @10;
+    setValue @11;
+    increment @12;
+    decrement @13;
+    showContextMenu @14;
+    focus @15;
+    activate @16;
+    showTooltip @17;
+    hideTooltip @18;
+    scrollToPoint @19;
+    showOnScreen @20;
+    accessibilityFocus @21;
+    dismiss @22;
+    drag @23;
+    expand @24;
+    collapse @25;
+    custom @26;
 }
 
 # ── Preferences ──────────────────────────────────────────────

@@ -159,6 +159,7 @@ interface EventsSubscription {
 struct EventsPullResult {
     events    @0 :List(Event);
     totalCount @1 :UInt32;
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Calendar Info ─────────────────────────────────────────────
@@ -180,6 +181,7 @@ struct CalendarInfo {
     subscription @8 :Text;
     isHoliday @9 :Bool;
     holidayRegion @10 :Text;
+    extensions @11 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Event ─────────────────────────────────────────────────────
@@ -208,6 +210,7 @@ struct Event {
     locationStructured @19 :EventLocation;
     freeBusyPrivacy @20 :FreeBusyStatus;
     version @21 :UInt32;
+    extensions @22 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Recurrence ────────────────────────────────────────────────
@@ -254,14 +257,15 @@ enum RecurrenceFrequency {
 }
 
 enum DayOfWeek {
-    sunday @0;
-    monday @1;
-    tuesday @2;
-    wednesday @3;
-    thursday @4;
-    friday @5;
-    saturday @6;
-    custom @7;
+    unknown @0;       # Backend could not determine
+    sunday @1;
+    monday @2;
+    tuesday @3;
+    wednesday @4;
+    thursday @5;
+    friday @6;
+    saturday @7;
+    custom @8;
 }
 
 # ── Reminder ──────────────────────────────────────────────────
@@ -272,6 +276,7 @@ struct Reminder {
     method @1 :Text;
     before @2 :T.Duration;     # How long before the event to trigger
     acknowledged @3 :Bool;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Attendee ─────────────────────────────────────────────────
@@ -282,6 +287,7 @@ struct Attendee {
     email @2 :Text;
     status @3 :AttendeeStatus;
     role @4 :AttendeeRole;
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 enum AttendeeStatus {
@@ -393,6 +399,7 @@ struct EventAttachment {
     mimeType @1 :T.MimeType;
     data @2 :T.DataHandle;
     uri @3 :T.Uri;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Event Filter ─────────────────────────────────────────────
@@ -417,12 +424,14 @@ struct HolidayCalendar {
     region @1 :Text;
     year @2 :UInt32;
     customHolidays @3 :List(Holiday);
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 struct Holiday {
     name @0 :Text;
     date @1 :T.Date;
     recurring @2 :Bool;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Calendar Sync ───────────────────────────────────────────
@@ -433,6 +442,7 @@ struct CalendarSyncResult {
     deleted @2 :List(T.EventId);
     hasMore @3 :Bool;
     conflicts @4 :List(SyncConflict);
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 struct SyncConflict {
@@ -441,6 +451,7 @@ struct SyncConflict {
     localVersion @2 :Event;
     remoteVersion @3 :Event;
     detectedAt @4 :T.Timestamp;
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 enum ConflictResolution {
@@ -468,6 +479,7 @@ struct WorkingHours {
     days @0 :List(DayWorkingHours);
     # Timezone for working hours.
     timezone @1 :Text;
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 struct DayWorkingHours {
@@ -517,6 +529,7 @@ struct ReminderEscalation {
     reminderId @0 :T.ReminderId;
     levels @1 :List(EscalationLevel);
     maxCycles @2 :UInt32;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 struct EscalationLevel {
@@ -529,6 +542,7 @@ struct EscalationLevel {
     recipients @3 :List(T.UserId);
     # Addresses for recipients that are not local users.
     recipientAddresses @4 :List(Text);
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Calendar Color/Theme Integration ───────────────────────────────────
@@ -547,6 +561,7 @@ struct AttendeeResponseHistory {
     attendeeId @0 :T.AttendeeId;
     eventId @1 :T.EventId;
     responses @2 :List(AttendeeResponseEntry);
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 struct AttendeeResponseEntry {
@@ -554,6 +569,7 @@ struct AttendeeResponseEntry {
     newStatus @1 :AttendeeStatus;
     respondedAt @2 :T.Timestamp;
     comment @3 :Text;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Format Negotiation ─────────────────────────────────────────────────
@@ -565,6 +581,7 @@ struct FormatCapability {
     supportsImport @3 :Bool;
     supportsExport @4 :Bool;
     maxEventsPerBatch @5 :UInt32;
+    extensions @6 :T.StringMap; # open; backend-declared keys
 }
 
 # ══════════════════════════════════════════════════════════════════════

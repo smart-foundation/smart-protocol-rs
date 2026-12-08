@@ -264,11 +264,12 @@ struct DstTransition {
 }
 
 enum DstTransitionType {
-    standardToDaylight @0;   # Standard → DST (spring forward)
-    daylightToStandard @1;   # DST → Standard (fall back)
-    offsetChange @2;         # Permanent offset change (no DST)
-    abbreviationChange @3;   # Only abbreviation changed
-    custom @4;
+    unknown @0;       # Backend could not determine
+    standardToDaylight @1;   # Standard → DST (spring forward)
+    daylightToStandard @2;   # DST → Standard (fall back)
+    offsetChange @3;         # Permanent offset change (no DST)
+    abbreviationChange @4;   # Only abbreviation changed
+    custom @5;
 }
 
 # ─── Timestamp Conversion Result ─────────────────────────────────────
@@ -379,7 +380,7 @@ struct TimezoneBusinessHours {
     # Hours per business day.
     hoursPerDay @1 :UInt8;
     # Workdays (1=Monday, 7=Sunday). Empty = all days.
-    workdays @2 :List(UInt8);
+    workdays @2 :T.DataHandle;
     # Working hours start (hour 0-23).
     workStartHour @3 :UInt8;
     # Working hours end (hour 0-23).
@@ -469,15 +470,16 @@ struct RRule {
     # Interval between occurrences (e.g., every 2 weeks).
     interval @1 :UInt32;
     # Day of week (1=Monday, 7=Sunday). Empty = all days.
-    byDay @2 :List(UInt8);
+    byDay @2 :T.DataHandle;
     # Day of month (1-31). Empty = all days.
-    byMonthDay @3 :List(UInt8);
+    byMonthDay @3 :T.DataHandle;
     # Month (1-12). Empty = all months.
-    byMonth @4 :List(UInt8);
+    byMonth @4 :T.DataHandle;
     # Count of occurrences (0 = until untilDate).
     count @5 :UInt32;
     # End date for recurrence (0 = no end).
     untilDate @6 :T.Date;
+    extensions @7 :T.StringMap; # open; backend-declared keys
 }
 
 struct RecurrenceException {

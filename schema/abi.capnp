@@ -90,6 +90,7 @@ struct AbiFeature {
     kind @1 :Text;
     # Feature payload — typed union instead of opaque Data.
     payload @2 :AbiFeaturePayload;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 struct AbiFeaturePayload {
@@ -122,6 +123,7 @@ struct AbiRange {
     max @1 :Abi;
     # Whether the max endpoint is included in the range (default = true).
     maxInclusive @2 :Bool = true;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Compatibility Report ──────────────────────────────────────────────
@@ -143,6 +145,7 @@ struct PartialCompatibility {
     unsupportedSchemas @1 :List(T.SchemaId);
     missingFeatures @2 :List(Text);
     downgradeHints @3 :AbiRange;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 # ── ABI Diff ──────────────────────────────────────────────────────────
@@ -158,6 +161,7 @@ struct AbiDiff {
     addedFeatures @5 :List(Text);
     removedFeatures @6 :List(Text);
     breakingChanges @7 :List(BreakingChange);
+    extensions @8 :T.StringMap; # open; backend-declared keys
 }
 
 struct SchemaVersionChange {
@@ -172,6 +176,7 @@ struct BreakingChange {
     schemaId @0 :UInt64;
     description @1 :Text;
     migrationScript @2 :T.Uri;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 # ── ABI Handshake ─────────────────────────────────────────────────────
@@ -189,6 +194,7 @@ struct AbiHandshakeRequest {
     # Session identifier for this exchange (opaque; not a session state
     # machine — the handshake completes in one round trip).
     sessionId @3 :T.SessionId;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 struct AbiHandshakeResponse {
@@ -238,6 +244,7 @@ struct NegotiateConstraints {
     requiredFeatures @2 :List(FeatureRequirement);
     # Required operations, as open tokens (matches Abi.requiredOperations).
     requiredOperations @3 :List(Text);
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 # A typed feature requirement. Promotes bare Text to a structured union
@@ -259,6 +266,7 @@ struct FeatureRequirement {
 struct VersionedFeature {
     name @0 :Text;
     minVersion @1 :T.Version;
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 struct NegotiateResult {
@@ -274,14 +282,15 @@ struct VerifyAbiResult {
     supported @0 :Bool;
     # Per-schema support status.
     schemaStatus @1 :List(SchemaSupport);
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 enum SchemaSupportStatus {
-    supported @0;       # Schema fully supported
-    partial @1;         # Schema partially supported (feature gaps)
-    deprecated @2;      # Schema supported but deprecated
-    removed @3;         # Schema no longer supported
-    unknown @4;
+    unknown @0;
+    supported @1;       # Schema fully supported
+    partial @2;         # Schema partially supported (feature gaps)
+    deprecated @3;      # Schema supported but deprecated
+    removed @4;         # Schema no longer supported
     custom @5;
 }
 
@@ -292,6 +301,7 @@ struct SchemaSupport {
     status @2 :SchemaSupportStatus;
     # If not supported, why (human-readable).
     reason @3 :Text;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 struct AbiEvent {

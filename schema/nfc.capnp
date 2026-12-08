@@ -120,7 +120,7 @@ struct NdefRecord {
     tnf @0 :NdefTnf;
     type @1 :Data;
     id @2 :Data;
-    payload @3 :Data;
+    payload @3 :T.DataHandle;
 }
 
 # The NFC Forum's Type Name Format values. Faithful to the standard,
@@ -161,9 +161,10 @@ struct ApduCommand {
     ins @1 :UInt8;
     p1 @2 :UInt8;
     p2 @3 :UInt8;
-    data @4 :Data;
+    data @4 :T.DataHandle;
     # Expected response length (Le field).
     le @5 :UInt16;
+    extensions @6 :T.StringMap; # open; backend-declared keys
 }
 
 # An APDU response, faithful to ISO 7816: `ok` reports the status word,
@@ -171,11 +172,12 @@ struct ApduCommand {
 # a ~100 ms tap makes routine) is reported separately by the enclosing
 # result union rather than by overloading sw1/sw2.
 struct ApduResponse {
-    data @0 :Data;
+    data @0 :T.DataHandle;
     sw1 @1 :UInt8;
     sw2 @2 :UInt8;
     # Whether the command completed normally (sw1=0x90, sw2=0x00).
     ok @3 :Bool;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 # ── HCE ─────────────────────────────────────────────────────
@@ -203,12 +205,14 @@ struct HceService {
     lostOnDisconnect @4 :Bool;
     # Whether to use ISO-DEP protocol.
     isoDep @5 :Bool;
+    extensions @6 :T.StringMap; # open; backend-declared keys
 }
 
 # ── P2P (Beam-style) ───────────────────────────────────────
 
 struct NdefMessage {
     records @0 :List(NdefRecord);
+    extensions @1 :T.StringMap; # open; backend-declared keys
 }
 
 struct BeamEvent {
@@ -224,6 +228,7 @@ struct BeamEvent {
     timestamp @3 :T.Timestamp;
     # Whether P2P data exchange was encrypted.
     encrypted @4 :Bool;
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 # ── RF configuration ────────────────────────────────────────
@@ -235,6 +240,7 @@ struct CardEmulationConfig {
     hostAids @1 :List(Data);
     # AIDs routed to the secure element.
     seAids @2 :List(Data);
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 enum ReaderMode {
@@ -268,6 +274,7 @@ struct TagSelectionCriteria {
 # which one it wants.
 struct MultiTag {
     tags @0 :List(NfcTag);
+    extensions @1 :T.StringMap; # open; backend-declared keys
 }
 
 struct SecureElementInfo {
@@ -278,6 +285,7 @@ struct SecureElementInfo {
     # Whether this element is reserved for a specific use and therefore
     # not available to this caller.
     reserved @3 :Bool;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 struct HceEvent {
@@ -287,6 +295,7 @@ struct HceEvent {
     command @1 :ApduCommand;
     # Whether this is a "lost on disconnect" session.
     lostOnDisconnect @2 :Bool;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 # ═══════════════════════════════════════════════════════════════════════
@@ -336,6 +345,7 @@ struct NdefReadResult {
         # previous bare-list return made all three the same fact.
         error @1 :T.Error;
     }
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 struct MultiTagResult {
@@ -343,6 +353,7 @@ struct MultiTagResult {
         ok @0 :MultiTag;
         error @1 :T.Error;
     }
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 struct TagSelectionResult {
@@ -350,6 +361,7 @@ struct TagSelectionResult {
         ok @0 :NfcTag;
         error @1 :T.Error;
     }
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 interface NfcController {
@@ -388,6 +400,7 @@ struct ApduResult {
         ok @0 :ApduResponse;
         error @1 :T.Error;
     }
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 struct HceRegistrationResult {
@@ -395,6 +408,7 @@ struct HceRegistrationResult {
         ok @0 :T.NfcServiceId;
         error @1 :T.Error;
     }
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Subscriptions ────────────────────────────────────────────
@@ -418,7 +432,8 @@ interface NfcTagEventSubscription {
 # Unknown values are ignored, never rejected (ai.capnp:43-47).
 struct UnknownNfcEvent {
     typeId @0 :UInt64;
-    payload @1 :Data;
+    payload @1 :T.DataHandle;
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 struct TagEvent {

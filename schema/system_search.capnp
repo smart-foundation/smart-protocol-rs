@@ -272,6 +272,7 @@ struct SearchAction {
     id @0 :T.ActionId;
     label @1 :Text;
     icon @2 :T.DataHandle;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Vector Query (Semantic Search) ──────────────────────────────────────
@@ -320,6 +321,7 @@ enum GraphDirection {
 struct GraphResult {
     nodes @0 :List(GraphNode);
     edges @1 :List(GraphEdge);
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 struct GraphNode {
@@ -373,6 +375,7 @@ struct ResultCluster {
     score @2 :Float32;
     results @3 :List(SearchResult);
     explanation @4 :Text;
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Search Explanation (Why Results Are Relevant) ──────────────────────
@@ -382,6 +385,7 @@ struct SearchExplanation {
     resultId @0 :SearchResultId;
     score @1 :Float32;
     factors @2 :List(RelevanceFactor);
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 struct RelevanceFactor {
@@ -391,6 +395,7 @@ struct RelevanceFactor {
     weight @1 :Float32;
     # Specific match detail.
     value @2 :Text;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Search Capabilities ────────────────────────────────────────────────
@@ -408,6 +413,7 @@ struct SearchCapabilities {
     supportedResultTypes @7 :List(Text);
     # Query text formats this provider understands.
     supportedTextFormats @8 :List(Text);
+    extensions @9 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Search Facets (counts by category) ─────────────────────────────
@@ -419,6 +425,7 @@ struct SearchFacet {
     resultType @0 :Text;
     count @1 :UInt32;
     label @2 :Text;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Search Bookmarks ────────────────────────────────────────────────
@@ -428,6 +435,7 @@ struct SearchBookmark {
     query @1 :SearchQuery;
     name @2 :Text;
     createdAt @3 :T.Timestamp;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Search History ──────────────────────────────────────────────────
@@ -436,6 +444,7 @@ struct SearchHistoryEntry {
     query @0 :Text;
     timestamp @1 :T.Timestamp;
     resultCount @2 :UInt32;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Search Result Preview ──────────────────────────────────────────
@@ -456,6 +465,7 @@ struct SearchAutocomplete {
     resultType @1 :Text;
     providerId @2 :T.SearchProviderId;
     confidence @3 :Float32;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Audit-10: Cross-Device Search ────────────────────────────────────
@@ -466,6 +476,7 @@ struct CrossDeviceSearchResult {
     # instead of string-matched across two backends' namespaces.
     deviceId @1 :T.DeviceId;
     deviceName @2 :Text;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Audit-10: Search Analytics ───────────────────────────────────────
@@ -478,16 +489,19 @@ struct SearchAnalytics {
     topQueries @4 :List(QueryCount);
     # Open token, not the retired result-type enum.
     byResultType @5 :List(ResultTypeCount);
+    extensions @6 :T.StringMap; # open; backend-declared keys
 }
 
 struct QueryCount {
     query @0 :Text;
     count @1 :UInt64;
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 struct ResultTypeCount {
     resultType @0 :Text;
     count @1 :UInt64;
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Audit-10: Trending Queries ───────────────────────────────────────
@@ -496,13 +510,15 @@ struct TrendingQuery {
     query @0 :Text;
     count @1 :UInt64;
     trend @2 :TrendDirection;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 enum TrendDirection {
-    rising @0;
-    stable @1;
-    declining @2;
-    custom @3;
+    unknown @0;       # Backend could not determine
+    rising @1;
+    stable @2;
+    declining @3;
+    custom @4;
 }
 
 # ══════════════════════════════════════════════════════════════════════

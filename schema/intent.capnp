@@ -110,6 +110,7 @@ struct Intent {
     retry @10 :IntentRetryPolicy;
     # Audit-9: deduplication key (empty = deduplicate all matching intents).
     dedupKey @11 :Text;
+    extensions @12 :T.StringMap; # open; backend-declared keys
 }
 
 # Declarations about how this intent should be delivered. Each replaces one or
@@ -171,6 +172,7 @@ enum DispatchType {
 struct IntentExtras {
     # Typed key-value pairs. Backend validates types.
     items @0 :List(IntentExtra);
+    extensions @1 :T.StringMap; # open; backend-declared keys
 }
 
 struct IntentExtra {
@@ -209,6 +211,7 @@ struct ComponentInfo {
     priority @7 :Int32;
     # Whether this component is the system-default for this intent.
     isDefault @8 :Bool;
+    extensions @9 :T.StringMap; # open; backend-declared keys
 }
 
 struct UriPattern {
@@ -222,6 +225,7 @@ struct UriPattern {
     pathExact @3 :Text;
     # MIME type this pattern handles.
     mimeType @4 :T.MimeType;
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Intent Filter (for resolution) ───────────────────────────
@@ -232,6 +236,7 @@ struct IntentFilter {
     mimeTypes @2 :List(T.MimeType);
     schemes @3 :List(T.MimeType);
     paths @4 :List(Text);
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Activity Result ──────────────────────────────────────────
@@ -241,21 +246,24 @@ struct ActivityResult {
     # API constant from one platform that nothing else can produce.
     resultCode @0 :ActivityResultCode;
     data @1 :Intent;
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 enum ActivityResultCode {
-    canceled @0;
-    ok @1;
-    custom @2;
+    unknown @0;       # Backend could not determine
+    canceled @1;
+    ok @2;
+    custom @3;
 }
 
 # ── Dispatch Mode ────────────────────────────────────────────
 
 enum DispatchMode {
-    bestMatch @0;
-    chooser @1;
-    broadcast @2;
-    custom @3;
+    unknown @0;       # Backend could not determine
+    bestMatch @1;
+    chooser @2;
+    broadcast @3;
+    custom @4;
 }
 
 # ── Service ───────────────────────────────────────────────────
@@ -379,6 +387,7 @@ struct ResolvedComponent {
     matchScore @1 :Int32;
     # Whether this requires user confirmation (chooser will be shown).
     requiresUserConfirmation @2 :Bool;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 struct ActivityHandle {
@@ -402,6 +411,7 @@ struct IntentChain {
     current @3 :UInt32;
     # Current chain state.
     state @4 :ChainState;
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 struct IntentStep {
@@ -413,27 +423,31 @@ struct IntentStep {
     postcondition @2 :IntentPostcondition;
     # Maximum time to wait for this step.
     timeout @3 :T.Duration;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 enum ChainState {
-    pending @0;
-    running @1;
-    paused @2;
-    completed @3;
-    failed @4;
-    cancelled @5;
-    custom @6;
+    unknown @0;       # Backend could not determine
+    pending @1;
+    running @2;
+    paused @3;
+    completed @4;
+    failed @5;
+    cancelled @6;
+    custom @7;
 }
 
 struct IntentPrecondition {
     requires @0 :List(IntentCondition);
     # Maximum time to wait for preconditions to be satisfied.
     wait @1 :T.Duration;
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 struct IntentPostcondition {
     expects @0 :List(IntentCondition);
     timeout @1 :T.Duration;
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 # A condition names an intent field with an OPEN TOKEN and compares a TYPED
@@ -444,6 +458,7 @@ struct IntentCondition {
     field @0 :Text;
     operator @1 :ConditionOp;
     value @2 :T.MetaValue;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 enum ConditionOp {
@@ -544,6 +559,7 @@ struct IntentHistoryEntry {
     caller @5 :T.AppId;
     # The component that handled this intent.
     target @6 :T.ComponentName;
+    extensions @7 :T.StringMap; # open; backend-declared keys
 }
 
 struct IntentHistoryFilter {
@@ -559,6 +575,7 @@ struct IntentHistoryFilter {
     before @4 :T.Timestamp;
     # Filter by success/failure.
     success @5 :T.BoolFilter;
+    extensions @6 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Debug Trace ───────────────────────────────────────────────
@@ -577,6 +594,7 @@ struct IntentTrace {
     duration @5 :T.Duration;
     # Detailed trace steps.
     steps @6 :List(TraceStep);
+    extensions @7 :T.StringMap; # open; backend-declared keys
 }
 
 struct IntentResolution {
@@ -586,6 +604,7 @@ struct IntentResolution {
     selected @1 :T.ComponentName;
     # Why this component was selected.
     reason @2 :Text;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 struct IntentDispatch {
@@ -663,6 +682,7 @@ struct IntentMetrics {
     p99Latency @4 :T.Duration;
     # Per-action metrics.
     byAction @5 :List(IntentActionMetrics);
+    extensions @6 :T.StringMap; # open; backend-declared keys
 }
 
 struct IntentActionMetrics {
@@ -670,6 +690,7 @@ struct IntentActionMetrics {
     count @1 :UInt64;
     averageLatency @2 :T.Duration;
     errorRate @3 :Float32;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Batching ──────────────────────────────────────────────────
@@ -678,6 +699,7 @@ struct IntentBatch {
     intents @0 :List(Intent);
     # How to handle partial failure.
     failureMode @1 :BatchFailureMode;
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 enum BatchFailureMode {
@@ -697,12 +719,14 @@ struct IntentBatchResult {
     success @0 :Bool;
     results @1 :List(ActivityResult);
     errors @2 :List(IntentBatchError);
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 struct IntentBatchError {
     index @0 :UInt32;
     intent @1 :Intent;
     error @2 :T.Error;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 # ══════════════════════════════════════════════════════════════════════

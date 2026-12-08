@@ -56,13 +56,17 @@ interface FontSession {
         applicationId @0 :T.AppId;
         version       @1 :T.Version;
         metadata      @2 :List(T.Meta);
-    }
+    
+    extensions @3 :T.StringMap; # open; backend-declared keys
+}
 
     struct HandshakeResponse {
         sessionId @0 :T.SessionId;
         fontServer @1 :FontServerInfo;
         result    @2 :HandshakeResult;
-    }
+    
+    extensions @3 :T.StringMap; # open; backend-declared keys
+}
 
     enum HandshakeResult {
         accepted         @0;
@@ -77,7 +81,9 @@ interface FontSession {
         capabilities    @2 :List(FontCapability);
         defaultLanguage @3 :Text;
         metadata        @4 :List(T.Meta);
-    }
+    
+    extensions @5 :T.StringMap; # open; backend-declared keys
+}
 
     handshake @0 (request :HandshakeRequest)
                -> (response :HandshakeResponse);
@@ -232,6 +238,7 @@ interface Font {
 struct FontFamily {
     name @0 :Text;
     styles @1 :List(Text);
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 struct FontStyle {
@@ -241,23 +248,25 @@ struct FontStyle {
 }
 
 enum FontWidth {
-    ultraCondensed @0;
-    extraCondensed @1;
-    condensed @2;
-    semiCondensed @3;
-    normal @4;
-    semiExpanded @5;
-    expanded @6;
-    extraExpanded @7;
-    ultraExpanded @8;
-    other @9;
+    unknown @0;       # Backend could not determine
+    ultraCondensed @1;
+    extraCondensed @2;
+    condensed @3;
+    semiCondensed @4;
+    normal @5;
+    semiExpanded @6;
+    expanded @7;
+    extraExpanded @8;
+    ultraExpanded @9;
+    other @10;
 }
 
 enum FontSlant {
-    normal @0;
-    oblique @1;
-    italic @2;
-    other @3;
+    unknown @0;       # Backend could not determine
+    normal @1;
+    oblique @2;
+    italic @3;
+    other @4;
 }
 
 struct FontInfo {
@@ -265,6 +274,7 @@ struct FontInfo {
     style @1 :FontStyle;
     path @2 :Text;
     postscriptName @3 :Text;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 # Font metrics in font design units (not pixels).
@@ -311,6 +321,7 @@ struct FontQuery {
     width @2 :FontWidth;
     slant @3 :FontSlant;
     pixelSize @4 :Float32;
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 # ══════════════════════════════════════════════════════════════════════
@@ -348,11 +359,13 @@ struct FontDescriptor {
     opticalSize @4 :UInt32;
     features    @5 :List(FontFeature);
     metadata    @6 :List(T.Meta);
+    extensions @7 :T.StringMap; # open; backend-declared keys
 }
 
 struct FontFeature {
     tag    @0 :Text;
     value  @1 :UInt32;
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 # -- Enums --
@@ -367,14 +380,16 @@ struct FontFamilyEntry {
     variable    @4 :Bool;
     source      @5 :FontSource;
     metadata    @6 :List(T.Meta);
+    extensions @7 :T.StringMap; # open; backend-declared keys
 }
 
 enum FontSource {
-    system  @0;
-    user    @1;
-    app     @2;
-    bundled @3;
-    other   @4;
+    unknown @0;       # Backend could not determine
+    system @1;
+    user @2;
+    app @3;
+    bundled @4;
+    other @5;
 }
 
 # -- Font Face --
@@ -388,6 +403,7 @@ struct FontFaceEntry {
     variableAxes @5 :List(VariableAxis);
     openType    @6 :OpenTypeInfo;
     metadata    @7 :List(T.Meta);
+    extensions @8 :T.StringMap; # open; backend-declared keys
 }
 
 struct VariableAxis {
@@ -396,6 +412,7 @@ struct VariableAxis {
     minimumValue @2 :Float32;
     maximumValue @3 :Float32;
     defaultValue @4 :Float32;
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 struct OpenTypeInfo {
@@ -403,6 +420,7 @@ struct OpenTypeInfo {
     languageTags  @1 :List(Text);
     scriptTags    @2 :List(Text);
     featureTags   @3 :List(Text);
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 # -- Font Query (extended) --
@@ -419,6 +437,7 @@ struct FontMatchQuery {
     hinting     @7 :HintingMode;
     antialias   @8 :Bool;
     metadata   @9 :List(T.Meta);
+    extensions @10 :T.StringMap; # open; backend-declared keys
 }
 
 enum HintingMode {
@@ -438,6 +457,7 @@ struct FontMatch {
     substitute     @3 :Bool;
     originalFamily @4 :Text;
     distance       @5 :MatchDistance;
+    extensions @6 :T.StringMap; # open; backend-declared keys
 }
 
 struct MatchDistance {
@@ -458,6 +478,7 @@ struct LoadedFont {
     metrics    @3 :FontMetrics;
     # When this font was loaded.
     loaded     @4 :T.Timestamp;
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 # FontId is defined in types.capnp as T.FontId.
@@ -492,6 +513,7 @@ struct GlyphMetrics {
 struct FallbackChain {
     language @0 :Text;
     fonts    @1 :List(FontDescriptor);
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 struct FallbackChainEntry {
@@ -499,6 +521,7 @@ struct FallbackChainEntry {
     familyNames  @1 :List(Text);
     fontCount    @2 :UInt32;
     builtinDefault @3 :Bool;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 # -- Font Directories --
@@ -509,6 +532,7 @@ struct FontDirectory {
     writable    @2 :Bool;
     fontCount   @3 :UInt32;
     lastScanned @4 :T.Timestamp;
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 # -- Family Filter --
@@ -522,6 +546,7 @@ struct FamilyFilter {
     variable @4 :T.BoolFilter;
     # Pagination for unbounded result sets.
     page     @5 :T.Pagination;
+    extensions @6 :T.StringMap; # open; backend-declared keys
 }
 
 # ══════════════════════════════════════════════════════════════════════
@@ -537,18 +562,20 @@ interface FontEventStream {
 struct FontEventFilter {
     kinds     @0 :List(FontEventKind);
     languages @1 :List(Text);
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 enum FontEventKind {
-    fontInstalled   @0;
-    fontRemoved     @1;
-    familyAdded     @2;
-    familyRemoved   @3;
-    fallbackChanged @4;
-    directoryScanned @5;
-    fontLoaded      @6;
-    fontUnloaded    @7;
-    other           @8;
+    unknown @0;       # Backend could not determine
+    fontInstalled @1;
+    fontRemoved @2;
+    familyAdded @3;
+    familyRemoved @4;
+    fallbackChanged @5;
+    directoryScanned @6;
+    fontLoaded @7;
+    fontUnloaded @8;
+    other @9;
 }
 
 struct FontEvent {
@@ -567,7 +594,8 @@ struct FontEvent {
 
 struct UnknownFontEvent {
     typeId  @0 :UInt64;
-    payload @1 :Data;
+    payload @1 :T.DataHandle;
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 struct FontInstalledEvent {
@@ -576,6 +604,7 @@ struct FontInstalledEvent {
     path       @2 :Text;
     source     @3 :FontSource;
     timestamp  @4 :T.Timestamp;
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 struct FontRemovedEvent {
@@ -583,32 +612,38 @@ struct FontRemovedEvent {
     descriptor @1 :FontDescriptor;
     path       @2 :Text;
     timestamp  @3 :T.Timestamp;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 struct FamilyAddedEvent {
     family    @0 :FontFamilyEntry;
     timestamp @1 :T.Timestamp;
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 struct FamilyRemovedEvent {
     familyName @0 :Text;
     timestamp  @1 :T.Timestamp;
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 struct FallbackChainChangedEvent {
     chain     @0 :FallbackChain;
     timestamp @1 :T.Timestamp;
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 struct DirectoryScannedEvent {
     directory  @0 :FontDirectory;
     fontCount  @1 :UInt32;
     timestamp  @2 :T.Timestamp;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 struct FontLoadedEvent {
     font      @0 :LoadedFont;
     timestamp @1 :T.Timestamp;
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 struct FontUnloadedEvent {
@@ -641,7 +676,8 @@ struct FontQueryRequest {
 # Unknown values are ignored, never rejected (ai.capnp:43-47).
 struct UnknownFontQuery {
     typeId @0 :UInt64;
-    payload @1 :Data;
+    payload @1 :T.DataHandle;
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 # Backend-specific query escape, kept for the queries a particular font
@@ -651,6 +687,7 @@ struct UnknownFontQuery {
 struct CustomFontQuery {
     name       @0 :Text;
     parameters @1 :List(T.Meta);
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 struct FontQueryResult {
@@ -674,18 +711,19 @@ struct FontQueryResult {
 # ══════════════════════════════════════════════════════════════════════
 
 enum FontCapability {
-    listFamilies        @0;
-    matchFonts          @1;
-    loadFonts           @2;
-    fontMetrics         @3;
-    glyphMetrics        @4;
-    kerning             @5;
-    fallbackChains      @6;
-    directoryScanning   @7;
-    variableFonts       @8;
-    openTypeFeatures    @9;
-    customCapabilities  @10;
-    other               @11;
+    unknown @0;       # Backend could not determine
+    listFamilies @1;
+    matchFonts @2;
+    loadFonts @3;
+    fontMetrics @4;
+    glyphMetrics @5;
+    kerning @6;
+    fallbackChains @7;
+    directoryScanning @8;
+    variableFonts @9;
+    openTypeFeatures @10;
+    customCapabilities @11;
+    other @12;
 }
 
 # ══════════════════════════════════════════════════════════════════════
@@ -694,11 +732,11 @@ enum FontCapability {
 
 # ── Color Font Support ──
 enum ColorFontFormat {
-    cbdt @0;
-    svg @1;
-    colr @2;
-    sbix @3;
-    none @4;
+    none @0;
+    cbdt @1;
+    svg @2;
+    colr @3;
+    sbix @4;
     other @5;
     custom @6;
 }
@@ -714,18 +752,20 @@ struct ColorFontInfo {
 struct VariationSettings {
     axes @0 :List(VariationAxisValue);
     instance @1 :Text;
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 struct VariationAxisValue {
     tag @0 :Text;
     value @1 :Float32;
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Emoji Rendering ──
 enum EmojiStyle {
-    text @0;
-    emoji @1;
-    default @2;
+    default @0;
+    text @1;
+    emoji @2;
     other @3;
     custom @4;
 }
@@ -735,6 +775,7 @@ struct EmojiInfo {
     skinTones @1 :UInt32;
     zwjSequence @2 :Bool;
     flags @3 :List(Text);
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Font Licensing (audit-7 false positive: font_licensing.capnp belongs here) ──
@@ -745,25 +786,27 @@ struct FontLicense {
     embedding @3 :EmbeddingRights;
     subsetting @4 :Bool;
     commercial @5 :Bool;
+    extensions @6 :T.StringMap; # open; backend-declared keys
 }
 
 enum LicenseType {
-    openSource @0;
-    commercial @1;
-    trial @2;
-    restricted @3;
-    unknown @4;
+    unknown @0;
+    openSource @1;
+    commercial @2;
+    trial @3;
+    restricted @4;
     other @5;
     custom @6;
 }
 
 enum EmbeddingRights {
-    installable @0;
-    preview @1;
-    editable @2;
-    restricted @3;
-    other @4;
-    custom @5;
+    unknown @0;       # Backend could not determine
+    installable @1;
+    preview @2;
+    editable @3;
+    restricted @4;
+    other @5;
+    custom @6;
 }
 
 # ── Font Synthesis (audit-7 false positive: font_synthesis.capnp belongs here) ──
@@ -783,6 +826,7 @@ struct ScriptFallbackChain {
     language @1 :Text;
     fonts @2 :List(FontDescriptor);
     emojiFonts @3 :List(FontDescriptor);
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 # ════════════════════════════════════════════════════════════════════════
@@ -796,11 +840,12 @@ struct ScriptFallbackChain {
 struct FontSubsetRequest {
     fontId @0 :T.FontId;
     # Codepoints to include in the subset.
-    codepoints @1 :List(UInt32);
+    codepoints @1 :T.DataHandle;
     # Whether to include OpenType layout features.
     includeFeatures @2 :Bool;
     # Whether to drop hinting data.
     dropHinting @3 :Bool;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 struct FontSubsetResult {
@@ -812,6 +857,7 @@ struct FontSubsetResult {
     subsetSize @2 :UInt32;
     # Number of glyphs in the subset.
     glyphCount @3 :UInt32;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Font Streaming ─────────────────────────────────────────────────────
@@ -844,14 +890,16 @@ struct FontCacheConfig {
     diskCache @3 :Bool;
     # Disk cache directory path (empty = system default).
     diskCachePath @4 :Text;
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 enum CacheEvictionPolicy {
-    lru @0;
-    lfu @1;
-    fifo @2;
-    random @3;
-    custom @4;
+    unknown @0;       # Backend could not determine
+    lru @1;
+    lfu @2;
+    fifo @3;
+    random @4;
+    custom @5;
 }
 
 # ── Font Hinting Control ───────────────────────────────────────────────

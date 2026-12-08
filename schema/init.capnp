@@ -56,19 +56,21 @@ struct InitState {
     pendingStart @4 :List(T.ServiceId);
     # Failures recorded during this boot, in order.
     failedStarts @5 :List(StartupFailure);
+    extensions @6 :T.StringMap; # open; backend-declared keys
 }
 
 enum Phase {
-    fresh @0;
-    preServices @1;
-    earlyServices @2;
-    coreServices @3;
-    userServices @4;
-    sessions @5;
-    user @6;
-    shutdown @7;
-    offline @8;
-    custom @9;
+    unknown @0;       # Backend could not determine
+    fresh @1;
+    preServices @2;
+    earlyServices @3;
+    coreServices @4;
+    userServices @5;
+    sessions @6;
+    user @7;
+    shutdown @8;
+    offline @9;
+    custom @10;
 }
 
 struct StartupFailure {
@@ -77,6 +79,7 @@ struct StartupFailure {
     attempts @2 :UInt32;
     fatal @3 :Bool;
     timestamp @4 :T.Timestamp;
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 struct ServiceSpec {
@@ -101,6 +104,7 @@ struct LifecycleHook {
     name @0 :Text;
     whenPhase @1 :Phase;
     request @2 :LifecycleRequest;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 struct LifecycleRequest {
@@ -201,11 +205,13 @@ struct StoppedService {
     task @1 :T.ProcessId;
     exitStatus @2 :T.ExitStatus;
     reason @3 :T.Error;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 struct HookFailure {
     hookId @0 :T.HookId;
     reason @1 :T.Error;
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 struct SupervisionChange {

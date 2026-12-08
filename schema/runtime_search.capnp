@@ -186,6 +186,7 @@ struct RuntimeServiceDependency {
     versionConstraint @2 :Text;
     # Human-readable description of why this dependency exists.
     reason @3 :Text;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Version Constraint ─────────────────────────────────────────────────
@@ -315,6 +316,7 @@ struct RuntimeSearchResult {
     cached @2 :Bool;
     # When the snapshot was taken.
     snapshotAt @3 :T.Timestamp;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Capability Index ────────────────────────────────────────────────────
@@ -323,6 +325,7 @@ struct CapabilityIndex {
     # All instances advertising a given capability name.
     capability @0 :Text;
     instances @1 :List(T.RuntimeInstanceId);
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Event Stream ────────────────────────────────────────────────────────
@@ -352,6 +355,7 @@ struct RuntimeStateChange {
     fromState @0 :RuntimeState;
     toState @1 :RuntimeState;
     reason @2 :Text;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 struct AdvertisedCapabilitiesChanged {
@@ -372,6 +376,7 @@ struct RuntimeSearchFilter {
     states @1 :List(RuntimeState);
     # Subscribe to all events (no filter).
     watchAll @2 :Bool;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Service ─────────────────────────────────────────────────────────────

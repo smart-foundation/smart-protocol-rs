@@ -277,6 +277,7 @@ struct OrganizationName {
     department @1 :Text;
     role @2 :Text;
     industry @3 :Text;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Names ─────────────────────────────────────────────────────
@@ -288,6 +289,7 @@ struct PersonName {
     prefix @3 :Text;
     suffix @4 :Text;
     display @5 :Text;
+    extensions @6 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Email ─────────────────────────────────────────────────────
@@ -298,6 +300,7 @@ struct EmailEntry {
     type @1 :Text;
     value @2 :Text;
     primary @3 :Bool;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Phone ─────────────────────────────────────────────────────
@@ -308,6 +311,7 @@ struct PhoneEntry {
     type @1 :Text;
     value @2 :Text;
     primary @3 :Bool;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Address ───────────────────────────────────────────────────
@@ -322,6 +326,7 @@ struct AddressEntry {
     postalCode @5 :Text;
     country @6 :Text;
     primary @7 :Bool;
+    extensions @8 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Groups ────────────────────────────────────────────────────
@@ -333,6 +338,7 @@ struct ContactGroup {
     rules @3 :List(GroupRule);
     description @4 :Text;
     isDynamic @5 :Bool;
+    extensions @6 :T.StringMap; # open; backend-declared keys
 }
 
 struct GroupRule {
@@ -340,6 +346,7 @@ struct GroupRule {
     field @0 :Text;
     operator @1 :GroupRuleOperator;
     value @2 :Text;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 # Closed by the matching semantics, not by a technology snapshot.
@@ -371,6 +378,7 @@ struct ContactPresence {
     lastSeen @2 :T.Timestamp;
     # Device or service reporting this presence (e.g., "phone", "desktop").
     device @3 :Text;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Social Profile ───────────────────────────────────────────
@@ -380,6 +388,7 @@ struct SocialProfile {
     handle @1 :Text;
     url @2 :T.Uri;
     verified @3 :Bool;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Contact Graph ────────────────────────────────────────────
@@ -390,6 +399,7 @@ struct ContactRelation {
     relation @1 :Text;
     label @2 :Text;
     strength @3 :Float32;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Custom Fields ────────────────────────────────────────────
@@ -397,6 +407,7 @@ struct ContactRelation {
 struct CustomField {
     key @0 :Text;
     value @1 :T.MetaValue;
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Photo Metadata ───────────────────────────────────────────
@@ -407,6 +418,7 @@ struct ContactPhotoMetadata {
     # MIME type (e.g., "image/jpeg", "image/png").
     format @2 :T.MimeType;
     sizeBytes @3 :UInt64;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Merge / Dedup ────────────────────────────────────────────
@@ -432,6 +444,7 @@ struct DuplicateCandidate {
     duplicateOf @2 :T.ContactId;
     # Which fields matched, as open tokens (see the field-type consts).
     matchedFields @3 :List(Text);
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Batch Operations ─────────────────────────────────────────
@@ -439,6 +452,7 @@ struct DuplicateCandidate {
 struct BatchContactUpdate {
     contactId @0 :T.ContactId;
     contact @1 :Contact;
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Field Lookup ─────────────────────────────────────────────
@@ -461,15 +475,17 @@ struct ContactHistoryEntry {
     oldValue @3 :Text;
     newValue @4 :Text;
     actor @5 :T.UserId;
+    extensions @6 :T.StringMap; # open; backend-declared keys
 }
 
 enum ContactHistoryAction {
-    created @0;
-    updated @1;
-    deleted @2;
-    merged @3;
-    restored @4;
-    custom @5;
+    unknown @0;       # Backend could not determine
+    created @1;
+    updated @2;
+    deleted @3;
+    merged @4;
+    restored @5;
+    custom @6;
 }
 
 # ── Filter ───────────────────────────────────────────────────
@@ -497,6 +513,7 @@ struct ContactAccessibilityMetadata {
     spellOut @2 :Bool;
     voiceHint @3 :Text;
     photoAltText @4 :Text;
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Contact Ranking ──────────────────────────────────────────
@@ -507,6 +524,7 @@ struct RankedContactResult {
     rank @2 :UInt32;
     metricValue @3 :Float32;
     label @4 :Text;
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Cross-Provider Identity Linking ─────────────────────────
@@ -518,6 +536,7 @@ struct ContactIdentityLink {
     confidence @3 :Float32;
     confirmed @4 :Bool;
     linkedAt @5 :T.Timestamp;
+    extensions @6 :T.StringMap; # open; backend-declared keys
 }
 
 # H2 REMOVED `ContactConsent`. The consent record was a second,

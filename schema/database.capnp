@@ -348,10 +348,11 @@ struct KeyChange {
 }
 
 enum ChangeType {
-    set @0;
-    delete @1;
-    clear @2;
-    custom @3;
+    unknown @0;       # Backend could not determine
+    set @1;
+    delete @2;
+    clear @3;
+    custom @4;
 }
 
 struct ValueResult {
@@ -415,18 +416,20 @@ struct TransactionOperation {
 }
 
 enum TransactionOpType {
-    set @0;
-    delete @1;
-    get @2;
-    custom @3;
+    unknown @0;       # Backend could not determine
+    set @1;
+    delete @2;
+    get @3;
+    custom @4;
 }
 
 enum TransactionStatus {
-    committed @0;
-    rolledBack @1;
-    pending @2;
-    failed @3;
-    custom @4;
+    unknown @0;       # Backend could not determine
+    committed @1;
+    rolledBack @2;
+    pending @3;
+    failed @4;
+    custom @5;
 }
 
 # ─── Change Capture ───────────────────────────────────────────
@@ -563,12 +566,13 @@ struct NamespaceEncryptionStatus {
 # ─── Audit Log ──────────────────────────────────────────────
 
 enum AuditOperation {
-    read @0;
-    write @1;
-    delete @2;
-    create @3;
-    update @4;
-    custom @5;
+    unknown @0;       # Backend could not determine
+    read @1;
+    write @2;
+    delete @3;
+    create @4;
+    update @5;
+    custom @6;
 }
 
 struct AuditLogEntry {
@@ -743,12 +747,13 @@ struct VectorSearchResult {
 # ─── CRDT Data Types ───────────────────────────────────────
 
 enum CrdtType {
-    gCounter @0;
-    pnCounter @1;
-    lwwRegister @2;
-    orSet @3;
-    orMap @4;
-    custom @5;
+    unknown @0;       # Backend could not determine
+    gCounter @1;
+    pnCounter @2;
+    lwwRegister @3;
+    orSet @4;
+    orMap @5;
+    custom @6;
 }
 
 struct CrdtValue {
@@ -762,10 +767,11 @@ struct CrdtValue {
 # ─── Multi-Node Replication ────────────────────────────────
 
 enum ReplicationStrategy {
-    push @0;
-    pull @1;
-    pushPull @2;
-    custom @3;
+    unknown @0;       # Backend could not determine
+    push @1;
+    pull @2;
+    pushPull @3;
+    custom @4;
 }
 
 # A replication stream's id, typed so it cannot be confused with any

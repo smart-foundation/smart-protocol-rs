@@ -125,6 +125,7 @@ interface ClipboardChangeSubscription {
 struct ClipboardContent {
     mimeType @0 :T.MimeType;
     data     @1 :T.DataHandle;
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 struct ContentResult {
@@ -150,15 +151,17 @@ struct ClipboardItem {
     ownership @5 :ClipboardOwnership;
     # Size of the stored payload in bytes.
     sizeBytes @6 :UInt64;
+    extensions @7 :T.StringMap; # open; backend-declared keys
 }
 
 # Audit-7: typed clipboard change events.
 enum ClipboardEventType {
-    copied  @0;    # Content was copied to clipboard
-    pasted  @1;    # Content was pasted from clipboard
-    cleared @2;    # Clipboard was cleared
-    expired @3;    # Content expired and was removed
-    custom  @4;
+    unknown @0;       # Backend could not determine
+    copied @1;    # Content was copied to clipboard
+    pasted @2;    # Content was pasted from clipboard
+    cleared @3;    # Clipboard was cleared
+    expired @4;    # Content expired and was removed
+    custom @5;
 }
 
 # Audit-7: ownership tracking for clipboard items.
@@ -179,6 +182,7 @@ struct ClipboardChange {
     sourceId  @2 :T.ClipboardSourceId;
     mimeTypes @3 :List(T.MimeType);
     eventType @4 :ClipboardEventType;
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Audit-9: Clipboard Preview ─────────────────────────────────────────
@@ -200,6 +204,7 @@ struct ClipboardPreview {
     originalSize @2 :UInt64;
     # Preview MIME type.
     previewMimeType @3 :T.MimeType;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Audit-9: Clipboard Size Limits ─────────────────────────────────────

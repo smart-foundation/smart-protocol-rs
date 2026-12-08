@@ -98,11 +98,13 @@ struct SensorInfo {
     latencyHintUs @18 :UInt32;
     # Latency hint for batched delivery (preferred over latencyHintUs).
     latencyHint @19 :T.Duration;
+    extensions @20 :T.StringMap; # open; backend-declared keys
 }
 
 struct SensorHandle {
     id @0 :T.SensorId;
     name @1 :Text;
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Sensor Data ──────────────────────────────────────────────────────────
@@ -110,7 +112,7 @@ struct SensorHandle {
 struct SensorReading {
     sensorId @0 :T.SensorId;
     timestamp @1 :T.Timestamp;
-    values @2 :List(Float32);
+    values @2 :T.DataHandle;
     accuracy @3 :SensorAccuracy;
     # Batch marker: number of flushed readings in this payload.
     # When batchCount > 1, values contains concatenated readings.
@@ -119,25 +121,28 @@ struct SensorReading {
     # that records the last sequence it processed can measure loss
     # exactly, so a dropped reading is visible instead of silent.
     sequence @5 :UInt64;
+    extensions @6 :T.StringMap; # open; backend-declared keys
 }
 
 enum SensorAccuracy {
-    unreliable @0;
-    low @1;
-    medium @2;
-    high @3;
-    highest @4;
-    custom @5;
+    unknown @0;       # Backend could not determine
+    unreliable @1;
+    low @2;
+    medium @3;
+    high @4;
+    highest @5;
+    custom @6;
 }
 
 # ── Sampling Rate ────────────────────────────────────────────────────────
 
 enum SamplingRate {
-    normal @0;
-    ui @1;
-    game @2;
-    fastest @3;
-    custom @4;
+    unknown @0;       # Backend could not determine
+    normal @1;
+    ui @2;
+    game @3;
+    fastest @4;
+    custom @5;
 }
 
 # ── Service ───────────────────────────────────────────────────────────────
@@ -220,6 +225,7 @@ struct SubscribeRequest {
     # Typed sampling rate configuration (preferred over rateHz).
     # Supports fractional rates via T.Frequency for slow sensors.
     rate @2 :SamplingRateConfig;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 # Typed sampling rate configuration. Replaces bare UInt32 rateHz
@@ -285,6 +291,7 @@ struct ReadingPullResult {
     # unread reading. See the note above: this replaces the offset, and
     # it is deliberately not a count.
     cursor @4 :SequenceToken;
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 struct SequenceToken {
@@ -327,6 +334,7 @@ struct GnssFix {
     # Constellation identifier (e.g., "GPS", "GLONASS", "Galileo", "BeiDou").
     constellation @7 :Text;
     timestamp @8 :T.Timestamp;
+    extensions @9 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Air Quality Index ─────────────────────────────────────────
@@ -347,6 +355,7 @@ struct AirQualityIndex {
     # Nitrogen dioxide in ppb.
     no2 @6 :Float32;
     timestamp @7 :T.Timestamp;
+    extensions @8 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Fall Detection ────────────────────────────────────────────
@@ -359,6 +368,7 @@ struct FallDetection {
     impactForce @3 :Float32;
     # Description of motion before impact.
     preImpactMotion @4 :Text;
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Sensor Calibration ────────────────────────────────────────
@@ -369,9 +379,10 @@ struct SensorCalibration {
     lastCalibration @2 :T.Timestamp;
     nextCalibration @3 :T.Timestamp;
     # Per-axis offset values.
-    offset @4 :List(Float32);
+    offset @4 :T.DataHandle;
     # Per-axis scale factors.
-    scale @5 :List(Float32);
+    scale @5 :T.DataHandle;
+    extensions @6 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Spatial Sensor (LiDAR/ToF) ────────────────────────────────
@@ -388,12 +399,13 @@ struct SpatialSensor {
 }
 
 enum SpatialSensorType {
-    lidar @0;
-    tof @1;
-    structuredLight @2;
-    radar @3;
-    ultrasonic @4;
-    custom @5;
+    unknown @0;       # Backend could not determine
+    lidar @1;
+    tof @2;
+    structuredLight @3;
+    radar @4;
+    ultrasonic @5;
+    custom @6;
 }
 
 # ── Gesture Sensor ────────────────────────────────────────────
@@ -406,6 +418,7 @@ struct GestureSensor {
     # Detection range in meters.
     range @2 :Float32;
     frameRate @3 :UInt32;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Multi-Sensor Fusion ───────────────────────────────────────
@@ -418,6 +431,7 @@ struct SensorFusionConfig {
     # Output rate in Hz.
     outputRate @2 :UInt32;
     latencyHint @3 :T.Duration;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Context Snapshot (audit-8 What's Still Missing) ──
@@ -426,6 +440,7 @@ struct ContextSnapshot {
     readings @1 :List(SensorReading);
     location @2 :Text;
     activity @3 :Text;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Spectrometer Sensor Data (audit-8 What's Still Missing) ──
@@ -440,6 +455,7 @@ struct SpectrometerData {
     colorTemperature @1 :UInt32;
     spectralData @2 :T.DataHandle;
     timestamp @3 :T.Timestamp;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Gas Sensor Data (audit-8 What's Still Missing) ──
@@ -468,12 +484,13 @@ struct BiometricSensorInfo {
 }
 
 enum BiometricSensorType {
-    fingerprint @0;
-    face @1;
-    iris @2;
-    palm @3;
-    voice @4;
-    custom @5;
+    unknown @0;       # Backend could not determine
+    fingerprint @1;
+    face @2;
+    iris @3;
+    palm @4;
+    voice @5;
+    custom @6;
 }
 
 struct BiometricAuthResult {
@@ -519,11 +536,12 @@ struct SensorEvent {
 
 struct UnknownSensorEvent {
     typeId @0 :UInt64;
-    payload @1 :Data;
+    payload @1 :T.DataHandle;
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 struct SensorReadingPayload {
-    values @0 :List(Float32);
+    values @0 :T.DataHandle;
     units @1 :Text;
     axisLabels @2 :List(Text);
     accuracy @3 :SensorAccuracy;
@@ -549,6 +567,7 @@ struct SensorThresholdPayload {
 struct SensorEventFilter {
     sensorIds @0 :List(T.SensorId);
     types @1 :List(Text);
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Sensor Fusion Algorithm (audit-9 What's Still Missing) ──
@@ -557,4 +576,5 @@ struct SensorFusionAlgorithm {
     description @1 :Text;
     requiredSensors @2 :List(Text);
     outputType @3 :Text;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }

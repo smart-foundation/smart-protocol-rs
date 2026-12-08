@@ -185,6 +185,7 @@ struct AlternateTranslation {
     model @1 :Text;
     # Score in the range 0.0 to 1.0.
     score @2 :Float32;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Streaming Translation ────────────────────────────────────
@@ -227,6 +228,7 @@ struct StreamTranslationResult {
     # Source text range this result corresponds to.
     sourceOffset @3 :UInt32;
     sourceLength @4 :UInt32;
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Language Detection ───────────────────────────────────────
@@ -245,6 +247,7 @@ struct LanguageDetection {
     # Byte range in the source text where this language was detected.
     byteOffset @2 :UInt32;
     byteLength @3 :UInt32;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Auto-Fallback Policy ────────────────────────────────────
@@ -260,6 +263,7 @@ struct AutoFallbackPolicy {
     # is visible in the result rather than only inferable by comparing
     # the requested and detected languages.
     reportDegradation @3 :Bool;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Formatting Preservation ──────────────────────────────────
@@ -267,6 +271,7 @@ struct AutoFallbackPolicy {
 struct FormattedText {
     text @0 :T.DataHandle;
     tags @1 :List(TextTag);
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 struct TextTag {
@@ -276,6 +281,7 @@ struct TextTag {
     type @2 :Text;
     # Optional tag value (e.g., URL for "link" tags).
     value @3 :Text;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Tone / Register ─────────────────────────────────────────
@@ -301,6 +307,7 @@ struct MemoryLookupResult {
     segment @1 :MemorySegment;
     score @2 :Float32;
     alternatives @3 :List(MemorySegment);
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 struct TranslationMemoryStats {
@@ -320,6 +327,7 @@ struct GlossaryViolation {
     # A warning code rather than free-form text, so two backends produce
     # comparable feedback.
     code @4 :UInt32;
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Quality Estimation ──────────────────────────────────────
@@ -360,6 +368,7 @@ struct Glossary {
     entryCount @4 :UInt32;
     createdAt @5 :T.Timestamp;
     updatedAt @6 :T.Timestamp;
+    extensions @7 :T.StringMap; # open; backend-declared keys
 }
 
 struct GlossaryEntry {
@@ -367,6 +376,7 @@ struct GlossaryEntry {
     targetTerm @1 :Text;
     caseSensitive @2 :Bool;
     locked @3 :Bool;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Batch Progress Subscription ───────────────────────────────────
@@ -396,6 +406,7 @@ struct AlignmentExport {
     targetLang @1 :T.Language;
     timedPairs @2 :List(TimedAlignmentPair);
     alignment @3 :TextAlignmentResult;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 struct TimedAlignmentPair {
@@ -447,6 +458,7 @@ struct GlossaryVersion {
     author @3 :Text;
     entryCount @4 :UInt32;
     description @5 :Text;
+    extensions @6 :T.StringMap; # open; backend-declared keys
 }
 
 # ══════════════════════════════════════════════════════════════════════

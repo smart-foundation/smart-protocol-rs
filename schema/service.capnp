@@ -174,6 +174,7 @@ struct ServiceInstanceInfo {
     onDemand @5 :Bool;
     # The manifest it was declared from, if any.
     manifest @6 :T.ManifestName;
+    extensions @7 :T.StringMap; # open; backend-declared keys
 }
 
 # The state of one RUNNING service instance. Named `ServiceInstanceState`
@@ -221,6 +222,7 @@ struct ServiceHealthCheck {
     timeout @2 :T.Duration;
     unhealthyThreshold @3 :UInt32;
     healthyThreshold @4 :UInt32;
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 struct ServiceResourceAllocation {

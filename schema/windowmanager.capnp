@@ -77,7 +77,9 @@ interface WindowManagerSession {
         protocolVersion @3 :T.Version;
         capabilities    @4 :List(C.CapabilityRequest);
         metadata        @5 :List(T.Meta);
-    }
+    
+    extensions @6 :T.StringMap; # open; backend-declared keys
+}
 
     struct HandshakeResponse {
         sessionId     @0 :T.SessionId;
@@ -86,7 +88,9 @@ interface WindowManagerSession {
         denied        @3 :List(C.DeniedCapability);
         windowManager @4 :C.ServiceInfo;
         result        @5 :C.HandshakeResult;
-    }
+    
+    extensions @6 :T.StringMap; # open; backend-declared keys
+}
 
     handshake @0 (request :HandshakeRequest)
                -> (response :HandshakeResponse);
@@ -239,6 +243,7 @@ struct Window {
     # 3D pose is a superset for 2D window managers; 2D WMs ignore z.
     pose @36 :T.Vec3;
     metadata @37 :List(T.Meta);
+    extensions @38 :T.StringMap; # open; backend-declared keys
 }
 
 enum WindowState {
@@ -270,6 +275,7 @@ struct WindowFilter {
     focused @5 :T.BoolFilter;
     processId @6 :T.ProcessId;
     windowType @7 :Text;
+    extensions @8 :T.StringMap; # open; backend-declared keys
 }
 
 # -- SnapZone --
@@ -282,6 +288,7 @@ struct SnapZone {
     preset @1 :Text;
     rect   @2 :T.Rect;
     grid   @3 :GridSnap;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 struct GridSnap {
@@ -352,6 +359,7 @@ struct WorkspaceInfo {
     # 3D pose is a superset for 2D window managers; 2D WMs ignore z.
     pose @7 :T.Vec3;
     metadata @8 :List(T.Meta);
+    extensions @9 :T.StringMap; # open; backend-declared keys
 }
 
 enum WorkspaceDirection {
@@ -406,6 +414,7 @@ struct WindowThumbnail {
     lastActive @2 :T.Timestamp;
     title @3 :Text;
     appIcon @4 :T.DataHandle;
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 # -- Groups --
@@ -454,11 +463,12 @@ struct WindowManagerEventFilter {
 }
 
 enum WindowManagerEventKind {
-    windowEvents    @0;
-    workspaceEvents @1;
-    outputEvents    @2;
-    focusEvents     @3;
-    custom          @4;
+    unknown @0;       # Backend could not determine
+    windowEvents @1;
+    workspaceEvents @2;
+    outputEvents @3;
+    focusEvents @4;
+    custom @5;
 }
 
 struct WindowManagerEvent {
@@ -513,6 +523,7 @@ struct WindowFullscreenEvent {
 struct WindowTitleEvent {
     windowId @0 :T.WindowId;
     title @1 :Text;
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 struct WindowFocusChangedEvent {

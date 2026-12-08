@@ -814,19 +814,20 @@ struct SnapshotRefResult {
 # keeps its published wire shape.
 
 enum SpecialPathType {
-    home @0;
-    documents @1;
-    downloads @2;
-    music @3;
-    pictures @4;
-    videos @5;
-    desktop @6;
-    templates @7;
-    public @8;
-    trash @9;
-    cache @10;
-    config @11;
-    data @12;
-    runtime @13;
-    other @14;
+    unknown @0;       # Backend could not determine
+    home @1;
+    documents @2;
+    downloads @3;
+    music @4;
+    pictures @5;
+    videos @6;
+    desktop @7;
+    templates @8;
+    public @9;
+    trash @10;
+    cache @11;
+    config @12;
+    data @13;
+    runtime @14;
+    other @15;
 }

@@ -5,12 +5,13 @@ using T = import "types.capnp";
 # ── Power State ────────────────────────────────────────────────────────
 # High-level power state for the system.
 enum PowerState {
-    on @0;
-    suspend @1;
-    hibernate @2;
-    shutdown @3;
-    reboot @4;
-    custom @5;
+    unknown @0;       # Backend could not determine
+    on @1;
+    suspend @2;
+    hibernate @3;
+    shutdown @4;
+    reboot @5;
+    custom @6;
 }
 
 # ═══════════════════════════════════════════════════════════════════════
@@ -116,12 +117,12 @@ struct BatteryState {
 }
 
 enum BatteryHealth {
-    good @0;
-    overheat @1;
-    dead @2;
-    overVoltage @3;
-    cold @4;
-    unknown @5;
+    unknown @0;
+    good @1;
+    overheat @2;
+    dead @3;
+    overVoltage @4;
+    cold @5;
     custom @6;
 }
 
@@ -130,6 +131,7 @@ struct PowerProfile {
     name @1 :Text;
     description @2 :Text;
     active @3 :Bool;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 # ═══════════════════════════════════════════════════════════════════════
@@ -144,36 +146,39 @@ struct PowerProfile {
 # ── Charging Phase ────────────────────────────────────────────
 
 enum ChargingPhase {
-    idle @0;            # Not charging
-    cc @1;              # Constant current phase
-    cv @2;              # Constant voltage phase
-    trickle @3;         # Trickle charge (very low current)
-    done @4;            # Charging complete
-    custom @5;
+    unknown @0;       # Backend could not determine
+    idle @1;            # Not charging
+    cc @2;              # Constant current phase
+    cv @3;              # Constant voltage phase
+    trickle @4;         # Trickle charge (very low current)
+    done @5;            # Charging complete
+    custom @6;
 }
 
 # ── Power Source ──────────────────────────────────────────────
 
 enum PowerSource {
-    ac @0;              # AC adapter (wall outlet)
-    battery @1;         # Running on battery
-    wireless @2;        # Wireless charging (Qi)
-    usb @3;             # USB power delivery
-    poe @4;             # Power over Ethernet
-    generator @5;       # Generator
-    ups @6;             # Uninterruptible power supply
-    solar @7;           # Solar panel
-    custom @8;
+    unknown @0;       # Backend could not determine
+    ac @1;              # AC adapter (wall outlet)
+    battery @2;         # Running on battery
+    wireless @3;        # Wireless charging (Qi)
+    usb @4;             # USB power delivery
+    poe @5;             # Power over Ethernet
+    generator @6;       # Generator
+    ups @7;             # Uninterruptible power supply
+    solar @8;           # Solar panel
+    custom @9;
 }
 
 # ── Thermal State ─────────────────────────────────────────────
 
 enum ThermalState {
-    normal @0;
-    warm @1;
-    hot @2;
-    critical @3;        # Thermal throttling active
-    custom @4;
+    unknown @0;       # Backend could not determine
+    normal @1;
+    warm @2;
+    hot @3;
+    critical @4;        # Thermal throttling active
+    custom @5;
 }
 
 # ── Battery Cell (multi-cell batteries) ───────────────────────
@@ -210,6 +215,7 @@ struct TelemetryConfig {
     perSubsystem @1 :Bool;
     # Subsystems to track (empty = all).
     subsystems @2 :List(Text);
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 interface PowerTelemetrySubscription {
@@ -230,6 +236,7 @@ struct PowerBudget {
     headroomWatts @3 :Float32;
     # Per-subsystem budget allocations.
     subsystems @4 :List(SubsystemBudget);
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 struct SubsystemBudget {
@@ -238,6 +245,7 @@ struct SubsystemBudget {
     maxWatts @1 :Float32;
     # Current draw in Watts.
     currentWatts @2 :Float32;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Charging Intelligence ─────────────────────────────────────
@@ -260,31 +268,34 @@ struct ChargingInfo {
 # ── Ignition State (automotive) ───────────────────────────────
 
 enum IgnitionState {
-    off @0;
-    accessory @1;       # Radio only, limited systems
-    on @2;              # All systems powered
-    start @3;           # Cranking engine
-    custom @4;
+    unknown @0;       # Backend could not determine
+    off @1;
+    accessory @2;       # Radio only, limited systems
+    on @3;              # All systems powered
+    start @4;           # Cranking engine
+    custom @5;
 }
 
 # ── Sleep/Wake Power States ───────────────────────────────────
 
 enum SleepState {
-    active @0;
-    idle @1;
-    lightSleep @2;
-    deepSleep @3;
-    hibernate @4;
-    custom @5;
+    unknown @0;       # Backend could not determine
+    active @1;
+    idle @2;
+    lightSleep @3;
+    deepSleep @4;
+    hibernate @5;
+    custom @6;
 }
 
 # ── USB Power Delivery (audit-9) ─────────────────────────────
 
 enum UsbPdPowerRole {
-    source @0;
-    sink @1;
-    dual @2;
-    custom @3;
+    unknown @0;       # Backend could not determine
+    source @1;
+    sink @2;
+    dual @3;
+    custom @4;
 }
 
 struct UsbPdContract {
@@ -315,10 +326,11 @@ struct WirelessChargingConfig {
 # ── Grid Energy (audit-9) ─────────────────────────────────────
 
 enum GridConnectionState {
-    connected @0;
-    disconnected @1;
-    backup @2;
-    custom @3;
+    unknown @0;       # Backend could not determine
+    connected @1;
+    disconnected @2;
+    backup @3;
+    custom @4;
 }
 
 struct GridEnergyInfo {
@@ -350,8 +362,9 @@ struct SolarInfo {
 # ── Carbon Intensity (audit-9) ───────────────────────────────
 
 enum CarbonIntensityUnit {
-    gramsPerKwh @0;
-    custom @1;
+    unknown @0;       # Backend could not determine
+    gramsPerKwh @1;
+    custom @2;
 }
 
 struct CarbonIntensity {
@@ -365,28 +378,31 @@ struct CarbonIntensity {
     forecast @3 :CarbonForecast;
     # Whether this is a real-time or forecast value.
     isRealTime @4 :Bool;
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 enum CarbonForecast {
-    low @0;
-    medium @1;
-    high @2;
-    custom @3;
+    unknown @0;       # Backend could not determine
+    low @1;
+    medium @2;
+    high @3;
+    custom @4;
 }
 
 # ── Power over Ethernet (audit-9) ────────────────────────────
 
 enum PoEClass {
-    poeClass0 @0;   # 15.4W (IEEE 802.3af)
-    poeClass1 @1;   # 4W
-    poeClass2 @2;   # 7W
-    poeClass3 @3;   # 15.4W
-    poeClass4 @4;   # 30W (802.3at)
-    poeClass5 @5;   # 45W (802.3bt type 2)
-    poeClass6 @6;   # 60W (802.3bt type 3)
-    poeClass7 @7;   # 75W (802.3bt type 4)
-    poeClass8 @8;   # 90W (802.3bt type 4)
-    custom @9;
+    unknown @0;       # Backend could not determine
+    poeClass0 @1;   # 15.4W (IEEE 802.3af)
+    poeClass1 @2;   # 4W
+    poeClass2 @3;   # 7W
+    poeClass3 @4;   # 15.4W
+    poeClass4 @5;   # 30W (802.3at)
+    poeClass5 @6;   # 45W (802.3bt type 2)
+    poeClass6 @7;   # 60W (802.3bt type 3)
+    poeClass7 @8;   # 75W (802.3bt type 4)
+    poeClass8 @9;   # 90W (802.3bt type 4)
+    custom @10;
 }
 
 struct PoEInfo {
@@ -400,14 +416,15 @@ struct PoEInfo {
     lldpMedPolicy @3 :Text;
     # Whether PoE is enabled on this port.
     enabled @4 :Bool;
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 # ─── Battery Cell Balancing (audit-10) ─────────────────────
 
 enum BalancingMethod {
-    passive @0;
-    active @1;
-    none @2;
+    none @0;
+    passive @1;
+    active @2;
     custom @3;
 }
 
@@ -425,11 +442,12 @@ struct CellBalancingStatus {
     active @0 :Bool;
     method @1 :BalancingMethod;
     # Cells currently being balanced.
-    balancingCells @2 :List(UInt32);
+    balancingCells @2 :T.DataHandle;
     # Maximum voltage difference across cells.
     maxVoltageDiff @3 :T.Voltage;
     # Time since balancing started.
     duration @4 :T.Duration;
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 # ─── Fuel Gauge (audit-10) ─────────────────────────────────
@@ -460,12 +478,13 @@ struct FuelGaugeEstimate {
 # ─── Thermal Runaway Prediction (audit-10) ─────────────────
 
 enum ThermalRiskLevel {
-    low @0;
-    moderate @1;
-    elevated @2;
-    high @3;
-    critical @4;
-    custom @5;
+    unknown @0;       # Backend could not determine
+    low @1;
+    moderate @2;
+    elevated @3;
+    high @4;
+    critical @5;
+    custom @6;
 }
 
 struct ThermalRunawayPrediction {
@@ -486,4 +505,5 @@ struct ThermalRunawayPrediction {
     confidence @7 :Float32;
     # Timestamp of prediction.
     timestamp @8 :T.Timestamp;
+    extensions @9 :T.StringMap; # open; backend-declared keys
 }

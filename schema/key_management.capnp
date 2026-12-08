@@ -113,6 +113,7 @@ struct KeyUsage {
     operationCount @1 :UInt64;        # Total operations performed with this key
     lastUsedAt @2 :T.Timestamp;       # 0 = never used
     lastOperation @3 :Text;           # Backend-decided (e.g., "encrypt", "sign")
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Enums ────────────────────────────────────────────────────
@@ -317,6 +318,7 @@ struct KeyExportData {
     keyData @0 :T.DataHandle;         # Encrypted exported key material
     format @1 :Text;
     metadata @2 :KeyMetadata;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 struct KeyRotationResult {
@@ -361,6 +363,7 @@ struct KeyRotationInfo {
     # What the backend did about data encrypted under the old key (open
     # token, e.g. "re-encrypted", "caller-responsible").
     dataDisposition @3 :Text;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 struct KeyStatusChange {

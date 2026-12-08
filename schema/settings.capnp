@@ -67,11 +67,13 @@ using T = import "types.capnp";
 
 struct SettingMap {
     entries @0 :List(SettingMapEntry);
+    extensions @1 :T.StringMap; # open; backend-declared keys
 }
 
 struct SettingMapEntry {
     key   @0 :Text;
     value @1 :SettingValue;
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 interface Settings {
@@ -173,6 +175,7 @@ struct SettingChange {
     # Monotonic store version after this change, so a consumer can tell
     # whether it has seen everything without re-reading.
     version   @5 :UInt64;
+    extensions @6 :T.StringMap; # open; backend-declared keys
 }
 
 # ══════════════════════════════════════════════════════════════════════

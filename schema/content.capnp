@@ -343,6 +343,7 @@ struct ContentRef {
     # Role, as an open token (see the ref-role conformance consts).
     role @1 :Text;
     order @2 :UInt32;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 # ── AI Provenance ──────────────────────────────────────────────────────
@@ -394,6 +395,7 @@ struct CaptionEntry {
     startTime @1 :T.Duration;
     endTime @2 :T.Duration;
     language @3 :T.Language;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Content Reaction ───────────────────────────────────────────────────
@@ -403,6 +405,7 @@ struct ContentReaction {
     type @1 :Text;
     emoji @2 :Text;
     timestamp @3 :T.Timestamp;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Content Geo-Location ───────────────────────────────────────────────
@@ -412,6 +415,7 @@ struct ContentGeoLocation {
     altitude @2 :Float32;
     accuracy @3 :Float32;
     placeName @4 :Text;
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 struct GeoBounds {
@@ -430,6 +434,7 @@ struct ContentLicense {
     variant @1 :Text;
     url @2 :T.Uri;
     holder @3 :Text;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Content Tag ────────────────────────────────────────────────────────
@@ -439,6 +444,7 @@ struct ContentTag {
     # Source, as an open token (see the tag-source consts).
     source @2 :Text;
     tagId @3 :T.TagId;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Content Undo Entry ─────────────────────────────────────────────────
@@ -450,6 +456,7 @@ struct ContentUndoEntry {
     oldValue @3 :Text;
     newValue @4 :Text;
     actor @5 :T.AppId;
+    extensions @6 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Content Tombstone ──────────────────────────────────────────────────
@@ -461,6 +468,7 @@ struct ContentTombstone {
     reason @1 :Text;
     erasedBy @2 :T.AppId;
     legalBasis @3 :Text;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Content Encrypted Envelope ─────────────────────────────────────────
@@ -483,6 +491,7 @@ struct ContentBranch {
     dirty @5 :Bool;
     createdAt @6 :T.Timestamp;
     createdBy @7 :T.AppId;
+    extensions @8 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Content Composite ──────────────────────────────────────────────────
@@ -491,6 +500,7 @@ struct ContentComposite {
     components @1 :List(ContentRef);
     template @2 :Text;
     autoUpdate @3 :Bool;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Content Lineage ────────────────────────────────────────────────────
@@ -501,6 +511,7 @@ struct ContentLineage {
     derivationType @2 :Text;
     derivedBy @3 :T.AppId;
     derivedAt @4 :T.Timestamp;
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Content Audit Entry ────────────────────────────────────────────────
@@ -513,6 +524,7 @@ struct ContentAuditEntry {
     target @4 :Text;
     sourceAddress @5 :Text;
     success @6 :Bool;
+    extensions @7 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Rate Limit Configuration ───────────────────────────────────────────
@@ -533,6 +545,7 @@ struct ContentPreview {
     data @2 :T.DataHandle;
     mimeType @3 :T.MimeType;
     generatedAt @4 :T.Timestamp;
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Content Dependency ─────────────────────────────────────────────────
@@ -550,6 +563,7 @@ struct ExpirationSchedule {
     # Action, as an open token ("delete", "archive", "notify").
     action @2 :Text;
     notifyBefore @3 :T.Duration;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Replication Status ─────────────────────────────────────────────────
@@ -559,6 +573,7 @@ struct ReplicationStatus {
     inSync @2 :Bool;
     lastReplicated @3 :T.Timestamp;
     regions @4 :List(Text);
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Quality Score ──────────────────────────────────────────────────────
@@ -576,6 +591,7 @@ struct QualityScore {
     # Which formula produced the components, as an open token, so a
     # consumer can tell whether two scores are comparable.
     formula @6 :Text;
+    extensions @7 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Content Recommendation ─────────────────────────────────────────────
@@ -585,6 +601,7 @@ struct ContentRecommendation {
     reason @2 :Text;
     source @3 :Text;
     recommendedAt @4 :T.Timestamp;
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Content Translation ────────────────────────────────────────────────
@@ -599,6 +616,7 @@ struct ContentTranslation {
     provider @4 :Text;
     quality @5 :Float32;
     translatedAt @6 :T.Timestamp;
+    extensions @7 :T.StringMap; # open; backend-declared keys
 }
 
 # ══════════════════════════════════════════════════════════════════════

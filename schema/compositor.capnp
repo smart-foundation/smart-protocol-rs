@@ -70,6 +70,7 @@ struct SessionRequest {
     protocolVersion @3 :T.Version;
     capabilities    @4 :List(CapabilityRequest);
     metadata        @5 :List(T.Meta);
+    extensions @6 :T.StringMap; # open; backend-declared keys
 }
 
 struct SessionResponse {
@@ -83,13 +84,14 @@ struct SessionResponse {
 }
 
 enum HandshakeResult {
-    accepted             @0;
-    acceptedDegraded     @1;
-    rejectedNoCapacity   @2;
-    rejectedUnauthorized @3;
-    rejectedBadVersion   @4;
-    other                @5;
-    custom               @6;
+    unknown @0;       # Backend could not determine
+    accepted @1;
+    acceptedDegraded @2;
+    rejectedNoCapacity @3;
+    rejectedUnauthorized @4;
+    rejectedBadVersion @5;
+    other @6;
+    custom @7;
 }
 
 # What a session-based service publishes about itself. `capabilities` is
@@ -99,6 +101,7 @@ struct ServiceInfo {
     version      @1 :T.Version;
     capabilities @2 :List(Text);
     metadata     @3 :List(T.Meta);
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 struct CapabilityRequest {
@@ -118,37 +121,38 @@ struct HotkeyRequest {
     key         @0 :LogicalKey;
     modifiers   @1 :T.ModifierState;
     description @2 :Text;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 struct CustomCapability {
     name       @0 :Text;
     parameters @1 :List(T.Meta);
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 struct GrantedCapability {
     capability @0 :CapabilityRequest;
     # Typed capability handle (opaque; backend-issued).
     capabilityHandle @1 :T.CapabilityHandle;
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 struct DeniedCapability {
     capability @0 :CapabilityRequest;
     reason     @1 :DenialReason;
     message    @2 :Text;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 enum DenialReason {
-    notSupported      @0;
-    notAuthorized     @1;
-    resourceExhausted @2;
-    # H2: `requiresConsent @3` was renamed. The compositor refuses
-    # because the request needs the tree's canonical approval first —
-    # capability.capnp's `ApprovalRequest`/`Approval`, not a
-    # compositor-shaped consent flow. The ORDINAL did not move.
-    requiresApproval  @3;
-    servicePolicy     @4;
-    other             @5;
-    custom            @6;
+    unknown @0;       # Backend could not determine
+    notSupported @1;
+    notAuthorized @2;
+    resourceExhausted @3;
+    requiresApproval @4;
+    servicePolicy @5;
+    other @6;
+    custom @7;
 }
 
 # ══════════════════════════════════════════════════════════════════════
@@ -187,7 +191,9 @@ interface CompositorSession {
         protocolVersion @3 :T.Version;
         capabilities    @4 :List(CapabilityRequest);
         metadata        @5 :List(T.Meta);
-    }
+    
+    extensions @6 :T.StringMap; # open; backend-declared keys
+}
 
     struct HandshakeResponse {
         sessionId     @0 :T.SessionId;
@@ -196,7 +202,9 @@ interface CompositorSession {
         denied        @3 :List(DeniedCapability);
         compositor    @4 :ServiceInfo;
         result        @5 :HandshakeResult;
-    }
+    
+    extensions @6 :T.StringMap; # open; backend-declared keys
+}
 
     handshake @0 (request :HandshakeRequest)
                -> (response :HandshakeResponse);
@@ -317,14 +325,16 @@ struct CompositorInfo {
     version      @1 :T.Version;
     capabilities @2 :List(Text);
     metadata     @3 :List(T.Meta);
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 enum GoodbyeReason {
-    normal    @0;
-    error     @1;
-    restart   @2;
-    other     @3;
-    custom    @4;
+    unknown @0;       # Backend could not determine
+    normal @1;
+    error @2;
+    restart @3;
+    other @4;
+    custom @5;
 }
 
 # ── Surface ───────────────────────────────────────────────────
@@ -338,6 +348,7 @@ struct SurfaceRequest {
     geometry @1 :GeometryHint;
     parent   @2 :T.SurfaceId;
     metadata @3 :List(T.Meta);
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 struct GeometryHint {
@@ -370,12 +381,13 @@ struct SurfaceResponse {
 }
 
 enum SurfaceResult {
-    created            @0;
-    createdDegraded    @1;
-    rejected           @2;
-    rejectedCapability @3;
-    other              @4;
-    custom             @5;
+    unknown @0;       # Backend could not determine
+    created @1;
+    createdDegraded @2;
+    rejected @3;
+    rejectedCapability @4;
+    other @5;
+    custom @6;
 }
 
 struct SurfaceUpdate {
@@ -422,6 +434,7 @@ struct SurfaceHints {
     cornerRadius    @12 :T.CornerRadius;
     shadow          @13 :ShadowShape;
     metadata        @14 :List(T.Meta);
+    extensions @15 :T.StringMap; # open; backend-declared keys
 }
 
 struct AnchorEdges {
@@ -478,6 +491,7 @@ struct LayerInfo {
     zBase    @2 :Int32;
     output   @3 :T.OutputId;
     surfaces @4 :List(T.SurfaceId);
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Surface state (merged from surface.capnp) ─────────────────
@@ -504,6 +518,7 @@ struct SurfaceInfo {
     focused   @4 :Bool;
     output    @5 :T.OutputId;
     metadata  @6 :List(T.Meta);
+    extensions @7 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Cursor ────────────────────────────────────────────────────
@@ -526,6 +541,7 @@ struct CursorImage {
     pixels @4 :T.DataHandle;
     format @5 :T.PixelFormat;
     scale  @6 :Float32;
+    extensions @7 :T.StringMap; # open; backend-declared keys
 }
 
 struct CursorPosition {
@@ -551,12 +567,14 @@ struct CursorTheme {
     name  @0 :Text;
     size  @1 :UInt32;
     scale @2 :Float32;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 struct CursorThemeInfo {
     name        @0 :Text;
     description @1 :Text;
-    sizes       @2 :List(UInt32);
+    sizes       @2 :T.DataHandle;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 # ══════════════════════════════════════════════════════════════════════
@@ -578,6 +596,7 @@ struct SurfaceCommit {
     present      @5 :PresentIntent;
     fence        @6 :SyncFence;
     transform    @7 :T.BufferTransform;
+    extensions @8 :T.StringMap; # open; backend-declared keys
 }
 
 struct DamageOption {
@@ -648,11 +667,13 @@ struct DragOffer {
     mimeTypes @0 :List(T.MimeType);
     data      @1 :List(DragData);
     actions   @2 :List(DragAction);
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 struct DragData {
     mimeType @0 :T.MimeType;
     payload  @1 :T.DataHandle;
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 struct DragSession {
@@ -679,6 +700,7 @@ struct DragStartRequest {
     thumbnail @3 :T.DataHandle;
     hotspot   @4 :T.Vec2i;
     metadata  @5 :List(T.Meta);
+    extensions @6 :T.StringMap; # open; backend-declared keys
 }
 
 struct DragStartResult {
@@ -745,6 +767,7 @@ struct SurfaceSpatialPose {
     rotation @1 :T.Vec4;
     scale    @2 :T.Vec3;
     anchor   @3 :SpatialAnchor;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 struct SpatialAnchor {
@@ -782,6 +805,7 @@ struct Query {
 struct CustomQuery {
     name       @0 :Text;
     parameters @1 :List(T.Meta);
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 struct CompositorQueryResult {
@@ -817,6 +841,7 @@ struct OutputInfo {
     connected                 @10 :Bool;
     enabled                   @11 :Bool;
     modes                     @12 :List(OutputMode);
+    extensions @13 :T.StringMap; # open; backend-declared keys
 }
 
 struct OutputMode {
@@ -855,17 +880,18 @@ struct EventFilter {
 }
 
 enum EventKind {
-    surfaceEvents     @0;
-    frameEvents       @1;
-    inputEvents       @2;
-    focusEvents       @3;
-    outputEvents      @4;
-    compositorEvents  @5;
-    dragEvents        @6;
-    themeEvents       @7;
-    accessibilityEvents @8;
-    other             @9;
-    custom            @10;
+    unknown @0;       # Backend could not determine
+    surfaceEvents @1;
+    frameEvents @2;
+    inputEvents @3;
+    focusEvents @4;
+    outputEvents @5;
+    compositorEvents @6;
+    dragEvents @7;
+    themeEvents @8;
+    accessibilityEvents @9;
+    other @10;
+    custom @11;
 }
 
 struct CompositorEvent {
@@ -981,20 +1007,22 @@ struct PointerButtonEvent {
 }
 
 enum PointerButton {
-    left    @0;
-    right   @1;
-    middle  @2;
-    back    @3;
-    forward @4;
-    other   @5;
-    custom  @6;
+    unknown @0;       # Backend could not determine
+    left @1;
+    right @2;
+    middle @3;
+    back @4;
+    forward @5;
+    other @6;
+    custom @7;
 }
 
 enum ButtonAction {
-    pressed  @0;
-    released @1;
-    other    @2;
-    custom   @3;
+    unknown @0;       # Backend could not determine
+    pressed @1;
+    released @2;
+    other @3;
+    custom @4;
 }
 
 struct ButtonState {
@@ -1020,11 +1048,12 @@ struct PointerScrollEvent {
 }
 
 enum ScrollSource {
-    wheel      @0;
-    finger     @1;
-    continuous @2;
-    other      @3;
-    custom     @4;
+    unknown @0;       # Backend could not determine
+    wheel @1;
+    finger @2;
+    continuous @3;
+    other @4;
+    custom @5;
 }
 
 struct KeyboardKeyEvent {
@@ -1038,18 +1067,21 @@ struct KeyboardKeyEvent {
     timestamp @5 :T.Timestamp;
     text      @6 :Text;
     repeated  @7 :Bool;
+    extensions @8 :T.StringMap; # open; backend-declared keys
 }
 
 struct LogicalKey {
     name      @0 :Text;
     codepoint @1 :UInt32;
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 enum KeyTransition {
-    pressed  @0;
-    released @1;
-    other    @2;
-    custom   @3;
+    unknown @0;       # Backend could not determine
+    pressed @1;
+    released @2;
+    other @3;
+    custom @4;
 }
 
 struct KeyboardModifiersEvent {
@@ -1098,6 +1130,7 @@ struct StylusEvent {
     distance  @8 :Float32;
     toolType  @9 :Text;
     timestamp @10 :T.Timestamp;
+    extensions @11 :T.StringMap; # open; backend-declared keys
 }
 
 struct StylusButtonEvent {
@@ -1135,34 +1168,37 @@ struct SurfaceFocusEvent {
 }
 
 enum FocusReason {
-    userClick     @0;
-    programmatic  @1;
-    tabNavigation @2;
-    touchscreen   @3;
-    unknown       @4;
-    other         @5;
-    custom        @6;
+    unknown @0;
+    userClick @1;
+    programmatic @2;
+    tabNavigation @3;
+    touchscreen @4;
+    other @5;
+    custom @6;
 }
 
 struct ShutdownEvent {
     reason      @0 :ShutdownReason;
     gracePeriod @1 :T.Duration;
     message     @2 :Text;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 enum ShutdownReason {
-    compositorExit    @0;
-    systemShutdown    @1;
-    systemRestart     @2;
-    compositorRestart @3;
-    other             @4;
-    custom            @5;
+    unknown @0;       # Backend could not determine
+    compositorExit @1;
+    systemShutdown @2;
+    systemRestart @3;
+    compositorRestart @4;
+    other @5;
+    custom @6;
 }
 
 struct CursorChangedEvent {
     surfaceId @0 :T.SurfaceId;
     cursor    @1 :Cursor;
     timestamp @2 :T.Timestamp;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Drag and drop events ──────────────────────────────────────
@@ -1172,6 +1208,7 @@ struct DragEnteredEvent {
     surfaceId @1 :T.SurfaceId;
     position  @2 :T.Vec2;
     offer     @3 :DragOffer;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 struct DragMovedEvent {
@@ -1187,6 +1224,7 @@ struct DragDroppedEvent {
     position  @2 :T.Vec2;
     offer     @3 :DragOffer;
     action    @4 :DragAction;
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 struct DragFinishedEvent {
@@ -1199,6 +1237,7 @@ struct DragFinishedEvent {
 
 struct ThemeChangedEvent {
     tokens @0 :Theme.ThemeTokens;
+    extensions @1 :T.StringMap; # open; backend-declared keys
 }
 
 struct AccessibilityTreeChangedEvent {

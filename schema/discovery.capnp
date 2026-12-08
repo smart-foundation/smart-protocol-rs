@@ -215,6 +215,7 @@ struct ServiceHealth {
     consecutiveFaults @9 :UInt32;
     # Restarts since last start.
     restarts @10 :UInt32;
+    extensions @11 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Dependencies, deprecation, attestation ──────────────────────────────
@@ -229,6 +230,7 @@ struct ServiceDependency {
     versionConstraint @2 :Text;
     # Whether this dependency is currently satisfied.
     satisfied @3 :Bool;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 enum DependencyType {
@@ -245,6 +247,7 @@ struct DeprecationInfo {
     succeededBy @1 :T.ServiceId;
     # Human-readable reason.
     reason @2 :Text;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 struct ServiceAttestation {
@@ -256,6 +259,7 @@ struct ServiceAttestation {
     verifiedAt @2 :T.Timestamp;
     # Whether the attestation was verified against a trust root.
     verified @3 :Bool;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 struct ServiceVersionCheck {
@@ -265,6 +269,7 @@ struct ServiceVersionCheck {
     # The version the caller should use instead (zero = none).
     recommendedVersion @3 :T.Version;
     reason @4 :Text;
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 struct ServicePatch {
@@ -296,6 +301,7 @@ struct DiscoveryFilter {
     excludeDeprecated @8 :Bool;
     # Restrict to this isolation scope.
     scope @9 :T.IsolatedScope;
+    extensions @10 :T.StringMap; # open; backend-declared keys
 }
 
 # ── The discovery contract ──────────────────────────────────────────────
@@ -424,6 +430,7 @@ struct MetadataChange {
 struct EndpointsChange {
     serviceId @0 :T.ServiceId;
     endpoints @1 :List(ServiceEndpoint);
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 # ═══════════════════════════════════════════════════════════════════════

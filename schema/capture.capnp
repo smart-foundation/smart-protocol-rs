@@ -145,6 +145,7 @@ struct CaptureResult {
         ok @0 :CaptureData;
         error @1 :T.Error;
     }
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 # The one-shot captures. A failed capture (a window that vanished, an
@@ -161,6 +162,7 @@ struct BatchCaptureResult {
         ok @0 :List(T.CaptureId);
         error @1 :T.Error;
     }
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 struct CaptureShareResult {
@@ -168,6 +170,7 @@ struct CaptureShareResult {
         ok @0 :T.Uri;
         error @1 :T.Error;
     }
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 # One pull path, bounded by the caller's request, with an honest
@@ -194,6 +197,7 @@ struct CaptureFormat {
     watermark @7 :WatermarkRequest;
     # Audit-8: whether to include cursor in capture.
     cursor @8 :Bool;
+    extensions @9 :T.StringMap; # open; backend-declared keys
 }
 
 # Typed union replacing the old enum + raw sourceId pattern.
@@ -223,6 +227,7 @@ struct CaptureInfo {
     audioCaptured @7 :Bool;       # Whether audio was captured alongside video
     encrypted @8 :Bool;           # Whether capture is encrypted
     thumbnail @9 :CaptureThumbnail;  # Low-resolution preview
+    extensions @10 :T.StringMap; # open; backend-declared keys
 }
 
 # An event, as a union. The previous shape was a struct with a
@@ -255,7 +260,8 @@ struct CaptureEvent {
 # Unknown values are ignored, never rejected (ai.capnp:43-47).
 struct UnknownCaptureEvent {
     typeId @0 :UInt64;
-    payload @1 :Data;
+    payload @1 :T.DataHandle;
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 # ════════════════════════════════════════════════════════════════════════
@@ -280,6 +286,7 @@ struct AudioCaptureConfig {
     sampleRate @0 :UInt32;
     channels @1 :UInt8;
     codec @2 :Text;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Watermark Request ──────────────────────────────────────────────────
@@ -290,15 +297,17 @@ struct WatermarkRequest {
     imageUri @1 :Text;
     position @2 :WatermarkPosition;
     opacity @3 :Float32;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 enum WatermarkPosition {
-    topLeft @0;
-    topRight @1;
-    bottomLeft @2;
-    bottomRight @3;
-    center @4;
-    custom @5;
+    unknown @0;       # Backend could not determine
+    topLeft @1;
+    topRight @2;
+    bottomLeft @3;
+    bottomRight @4;
+    center @5;
+    custom @6;
 }
 
 # ── Capture Schedule ───────────────────────────────────────────────────
@@ -311,6 +320,7 @@ struct CaptureScheduleRequest {
     maxCaptures @3 :UInt32;
     startTime @4 :T.Timestamp;
     endTime @5 :T.Timestamp;
+    extensions @6 :T.StringMap; # open; backend-declared keys
 }
 
 # ═══════════════════════════════════════════════════════════════════════
@@ -389,6 +399,7 @@ struct FramePullResult {
         ended @2 :Void;
         error @3 :T.Error;
     }
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 interface FrameStream {
@@ -410,6 +421,7 @@ struct CaptureThumbnail {
     width @0 :UInt32;
     height @1 :UInt32;
     data @2 :T.DataHandle;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Retention Policy ───────────────────────────────────────────────────
@@ -442,6 +454,7 @@ struct CapturePipeline {
     stages @2 :List(PipelineStage);
     # Whether this pipeline is enabled.
     enabled @3 :Bool;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 struct PipelineStage {
@@ -465,6 +478,7 @@ struct CaptureSession {
     captureIds @2 :List(T.CaptureId);
     startedAt @3 :T.Timestamp;
     active @4 :Bool;
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Capture Content Analysis ───────────────────────────────────────────
@@ -482,6 +496,7 @@ struct CaptureAnalysis {
     sceneLabel @4 :Text;
     # Confidence of the scene classification.
     sceneConfidence @5 :Float32;
+    extensions @6 :T.StringMap; # open; backend-declared keys
 }
 
 struct CapturedObject {
@@ -491,6 +506,7 @@ struct CapturedObject {
     y @3 :UInt32;
     width @4 :UInt32;
     height @5 :UInt32;
+    extensions @6 :T.StringMap; # open; backend-declared keys
 }
 
 struct CapturedFace {
@@ -552,17 +568,19 @@ struct CaptureAnnotation {
     # Author of the annotation.
     author @9 :T.AppId;
     createdAt @10 :T.Timestamp;
+    extensions @11 :T.StringMap; # open; backend-declared keys
 }
 
 enum AnnotationType {
-    text @0;
-    arrow @1;
-    rectangle @2;
-    circle @3;
-    highlight @4;
-    freehand @5;
-    blur @6;
-    custom @7;
+    unknown @0;       # Backend could not determine
+    text @1;
+    arrow @2;
+    rectangle @3;
+    circle @4;
+    highlight @5;
+    freehand @6;
+    blur @7;
+    custom @8;
 }
 
 # ── Capture Comparison ─────────────────────────────────────────────────

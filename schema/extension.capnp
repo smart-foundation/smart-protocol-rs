@@ -232,6 +232,7 @@ struct ExtensionInfo {
     repositoryUrl @13 :Text;
     # License identifier.
     license @14 :Text;
+    extensions @15 :T.StringMap; # open; backend-declared keys
 }
 
 struct ApiDeclaration {
@@ -248,15 +249,16 @@ struct ExtensionEventFilter {
 }
 
 enum ExtensionEventKind {
-    enabled @0;
-    disabled @1;
-    reloaded @2;
-    uninstalled @3;
-    settingsChanged @4;
-    moduleLoaded @5;
-    moduleUnloaded @6;
-    other @7;
-    custom @8;
+    unknown @0;       # Backend could not determine
+    enabled @1;
+    disabled @2;
+    reloaded @3;
+    uninstalled @4;
+    settingsChanged @5;
+    moduleLoaded @6;
+    moduleUnloaded @7;
+    other @8;
+    custom @9;
 }
 
 interface ExtensionSubscription {
@@ -284,6 +286,7 @@ struct SettingsChangedEvent {
     key @0 :Text;
     oldValue @1 :Text;
     newValue @2 :Text;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 struct ExtensionDependency {
@@ -291,6 +294,7 @@ struct ExtensionDependency {
     dependsOn @1 :T.ExtensionId;
     versionConstraint @2 :Text;
     required @3 :Bool;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Module (runtime-open) ────────────────────────────────────
@@ -343,6 +347,7 @@ struct ExtensionLifecycleHook {
     when @2 :LifecycleWhen;
     action @3 :LifecycleAction;
     enabled @4 :Bool;
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 enum LifecycleEvent {

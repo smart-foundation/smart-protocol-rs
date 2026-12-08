@@ -148,13 +148,15 @@ struct CameraInfo {
     thermalCamera @10 :Bool;
     multiCamera @11 :Bool;
     group @12 :Text;
+    extensions @13 :T.StringMap; # open; backend-declared keys
 }
 
 enum CameraFacing {
-    front @0;
-    back @1;
-    external @2;
-    custom @3;
+    unknown @0;       # Backend could not determine
+    front @1;
+    back @2;
+    external @3;
+    custom @4;
 }
 
 struct CameraFormat {
@@ -169,26 +171,26 @@ struct CameraFormat {
 }
 
 enum CameraFeature {
-    autoFocus @0;
-    autoExposure @1;
-    autoWhiteBalance @2;
-    flash @3;
-    torch @4;
-    videoStabilization @5;
-    hdr @6;
-    portrait @7;
-    night @8;
-    beauty @9;
-    raw @10;
-    custom @11;
-    # Audit-8 additions:
-    faceTracking @12;
-    eyeTracking @13;
-    depth @14;
-    thermal @15;
-    sceneDetection @16;
-    privacyMask @17;
-    multiCamera @18;
+    unknown @0;       # Backend could not determine
+    autoFocus @1;
+    autoExposure @2;
+    autoWhiteBalance @3;
+    flash @4;
+    torch @5;
+    videoStabilization @6;
+    hdr @7;
+    portrait @8;
+    night @9;
+    beauty @10;
+    raw @11;
+    custom @12;
+    faceTracking @13;
+    eyeTracking @14;
+    depth @15;
+    thermal @16;
+    sceneDetection @17;
+    privacyMask @18;
+    multiCamera @19;
 }
 
 struct PhotoOptions {
@@ -203,31 +205,35 @@ struct PhotoOptions {
     watermark @7 :C.WatermarkRequest;
     hdr @8 :HdrOptions;
     filters @9 :List(CaptureFilter);
+    extensions @10 :T.StringMap; # open; backend-declared keys
 }
 
 enum PhotoFormat {
-    jpeg @0;
-    png @1;
-    heif @2;
-    raw @3;
-    webp @4;
-    custom @5;
+    unknown @0;       # Backend could not determine
+    jpeg @1;
+    png @2;
+    heif @3;
+    raw @4;
+    webp @5;
+    custom @6;
 }
 
 enum FlashMode {
-    off @0;
-    on @1;
-    auto @2;
-    torch @3;
-    custom @4;
+    unknown @0;       # Backend could not determine
+    off @1;
+    on @2;
+    auto @3;
+    torch @4;
+    custom @5;
 }
 
 enum FocusMode {
-    locked @0;
-    auto @1;
-    continuous @2;
-    edof @3;
-    custom @4;
+    unknown @0;       # Backend could not determine
+    locked @1;
+    auto @2;
+    continuous @3;
+    edof @4;
+    custom @5;
 }
 
 struct PhotoCaptureResult {
@@ -235,12 +241,14 @@ struct PhotoCaptureResult {
         ok @0 :PhotoCapture;
         error @1 :T.Error;
     }
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 struct PhotoCapture {
     captureId @0 :T.CaptureId;
     data @1 :T.DataHandle;
     metadata @2 :PhotoMetadata;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 struct PhotoMetadata {
@@ -265,13 +273,14 @@ struct VideoOptions {
 }
 
 enum VideoFormat {
-    h264 @0;
-    h265 @1;
-    vp8 @2;
-    vp9 @3;
-    av1 @4;
-    mjpeg @5;
-    custom @6;
+    unknown @0;       # Backend could not determine
+    h264 @1;
+    h265 @2;
+    vp8 @3;
+    vp9 @4;
+    av1 @5;
+    mjpeg @6;
+    custom @7;
 }
 
 # A union, for the same two reasons as capture.capnp's CaptureEvent: the
@@ -293,7 +302,8 @@ struct CameraEvent {
 
 struct UnknownCameraEvent {
     typeId @0 :UInt64;
-    payload @1 :Data;
+    payload @1 :T.DataHandle;
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 # What openStream/openRecording agreed to. Same shape as
@@ -310,6 +320,7 @@ struct CameraStreamResult {
         ok @0 :CameraStreamOpen;
         error @1 :T.Error;
     }
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 # ════════════════════════════════════════════════════════════════════════
@@ -343,10 +354,11 @@ struct PrivacyRegion {
 }
 
 enum PrivacyMaskMode {
-    blur @0;
-    redact @1;
-    pixelate @2;
-    custom @3;
+    unknown @0;       # Backend could not determine
+    blur @1;
+    redact @2;
+    pixelate @3;
+    custom @4;
 }
 
 # ── Watermark ───────────────────────────────────────────────────────────
@@ -364,9 +376,10 @@ struct HdrOptions {
 }
 
 enum HdrMergeStrategy {
-    exposureFusion @0;
-    toneMapping @1;
-    custom @2;
+    unknown @0;       # Backend could not determine
+    exposureFusion @1;
+    toneMapping @2;
+    custom @3;
 }
 
 # ── Capture Filter ─────────────────────────────────────────────────────
@@ -379,25 +392,27 @@ struct CaptureFilter {
 }
 
 enum CaptureFilterType {
-    brightness @0;
-    contrast @1;
-    saturation @2;
-    sharpness @3;
-    denoise @4;
-    lut @5;
-    custom @6;
+    unknown @0;       # Backend could not determine
+    brightness @1;
+    contrast @2;
+    saturation @3;
+    sharpness @4;
+    denoise @5;
+    lut @6;
+    custom @7;
 }
 
 # ── Capture Trigger ────────────────────────────────────────────────────
 # Programmatic capture triggers for automated photography. Motion,
 # sound, schedule, and geofence triggers for security and monitoring.
 enum CaptureTrigger {
-    manual @0;
-    motion @1;
-    sound @2;
-    schedule @3;
-    geofence @4;
-    custom @5;
+    unknown @0;       # Backend could not determine
+    manual @1;
+    motion @2;
+    sound @3;
+    schedule @4;
+    geofence @5;
+    custom @6;
 }
 
 # ── Camera Capabilities ────────────────────────────────────────────────
@@ -428,12 +443,14 @@ struct FaceDetection {
     height @4 :UInt32;
     confidence @5 :Float32;
     landmarks @6 :List(FaceLandmark);
+    extensions @7 :T.StringMap; # open; backend-declared keys
 }
 
 struct FaceLandmark {
     x @0 :UInt32;
     y @1 :UInt32;
     type @2 :Text;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Scene Detection ────────────────────────────────────────────────────
@@ -444,6 +461,7 @@ struct SceneDetection {
     confidence @1 :Float32;
     objects @2 :List(SceneObject);
     recommendations @3 :List(Text);
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 struct SceneObject {
@@ -453,6 +471,7 @@ struct SceneObject {
     y @3 :UInt32;
     width @4 :UInt32;
     height @5 :UInt32;
+    extensions @6 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Camera Calibration ─────────────────────────────────────────────────
@@ -472,11 +491,12 @@ struct CalibrationResult {
 # recorded as a cross-batch item rather than resolved by editing
 # display.capnp's shape from this file.
 enum CameraCalibrationState {
-    uncalibrated @0;
-    inProgress @1;
-    calibrated @2;
-    expired @3;
-    custom @4;
+    unknown @0;       # Backend could not determine
+    uncalibrated @1;
+    inProgress @2;
+    calibrated @3;
+    expired @4;
+    custom @5;
 }
 
 # ════════════════════════════════════════════════════════════════════════
@@ -497,12 +517,13 @@ struct StabilizationOptions {
 }
 
 enum StabilizationMode {
-    off @0;
-    digital @1;
-    optical @2;
-    hybrid @3;
-    predict @4;
-    custom @5;
+    unknown @0;       # Backend could not determine
+    off @1;
+    digital @2;
+    optical @3;
+    hybrid @4;
+    predict @5;
+    custom @6;
 }
 
 # ── Night Mode Options ─────────────────────────────────────────────────
@@ -537,10 +558,11 @@ struct CameraStreamRoute {
 # Camera power management modes. Controls the trade-off between
 # preview quality and power consumption.
 enum CameraPowerMode {
-    fullQuality @0;
-    lowPowerPreview @1;
-    ultraLowPower @2;
-    custom @3;
+    unknown @0;       # Backend could not determine
+    fullQuality @1;
+    lowPowerPreview @2;
+    ultraLowPower @3;
+    custom @4;
 }
 
 # ── Rich Photo Metadata ────────────────────────────────────────────────
@@ -563,6 +585,7 @@ struct RichPhotoMetadata {
     hdrUsed @7 :Bool;
     # Exposure value at capture time.
     exposureValue @8 :Float32;
+    extensions @9 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Camera Hardware Info ────────────────────────────────────────────────
@@ -577,6 +600,7 @@ struct CameraHardwareInfo {
     firmwareVersion @5 :Text;
     hardwareRevision @6 :Text;
     manufacturer @7 :Text;
+    extensions @8 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Multi-Camera Synchronization ───────────────────────────────────────
@@ -591,6 +615,7 @@ struct MultiCameraSync {
     hardwareSync @2 :Bool;
     # Sync group name for identification.
     syncGroup @3 :Text;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Raw Capture Options ────────────────────────────────────────────────
@@ -607,11 +632,12 @@ struct RawCaptureOptions {
 }
 
 enum RawColorSpace {
-    proPhoto @0;
-    adobeRgb @1;
-    dng @2;
-    appleProRaw @3;
-    custom @4;
+    unknown @0;       # Backend could not determine
+    proPhoto @1;
+    adobeRgb @2;
+    dng @3;
+    appleProRaw @4;
+    custom @5;
 }
 
 enum RawCompression {

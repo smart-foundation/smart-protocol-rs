@@ -91,7 +91,9 @@ interface ShellSession {
         protocolVersion @3 :T.Version;
         capabilities    @4 :List(C.CapabilityRequest);
         metadata        @5 :List(T.Meta);
-    }
+    
+    extensions @6 :T.StringMap; # open; backend-declared keys
+}
 
     struct HandshakeResponse {
         sessionId     @0 :T.SessionId;
@@ -100,7 +102,9 @@ interface ShellSession {
         denied        @3 :List(C.DeniedCapability);
         shell         @4 :C.ServiceInfo;
         result        @5 :C.HandshakeResult;
-    }
+    
+    extensions @6 :T.StringMap; # open; backend-declared keys
+}
 
     handshake @0 (request :HandshakeRequest)
                -> (response :HandshakeResponse);
@@ -344,6 +348,7 @@ struct ApplicationEntry {
     processIds  @4 :List(T.ProcessId);
     windowIds   @5 :List(T.WindowId);
     desktopId   @6 :Text;
+    extensions @7 :T.StringMap; # open; backend-declared keys
 }
 
 # ══════════════════════════════════════════════════════════════════════
@@ -369,6 +374,7 @@ struct TrayIcon {
     status  @3 :Text;
     tooltip @4 :Text;
     menu    @5 :List(TrayMenuItem);
+    extensions @6 :T.StringMap; # open; backend-declared keys
 }
 
 struct TrayMenuItem {
@@ -379,6 +385,7 @@ struct TrayMenuItem {
     toggle   @4 :Bool;
     checked  @5 :Bool;
     children @6 :List(TrayMenuItem);
+    extensions @7 :T.StringMap; # open; backend-declared keys
 }
 
 # ══════════════════════════════════════════════════════════════════════
@@ -391,6 +398,7 @@ struct TrayMenuItem {
 struct ShellAudioState {
     sinks   @0 :List(AudioSink);
     sources @1 :List(AudioSource);
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 struct AudioSink {
@@ -399,6 +407,7 @@ struct AudioSink {
     volume @2 :UInt8;
     muted  @3 :Bool;
     icon   @4 :Text;
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 struct AudioSource {
@@ -407,6 +416,7 @@ struct AudioSource {
     volume @2 :UInt8;
     muted  @3 :Bool;
     icon   @4 :Text;
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 struct NetworkState {
@@ -415,11 +425,13 @@ struct NetworkState {
     ssid      @2 :Text;
     signal    @3 :UInt8;
     ipAddress @4 :T.IpAddress;
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 struct ShellBluetoothState {
     enabled @0 :Bool;
     devices @1 :List(B.BluetoothDevice);
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 
@@ -435,6 +447,7 @@ struct ShellSearchResult {
     kind        @4 :Text;
     action      @5 :ShellAction;
     score       @6 :Float32;
+    extensions @7 :T.StringMap; # open; backend-declared keys
 }
 
 # ══════════════════════════════════════════════════════════════════════
@@ -445,6 +458,7 @@ struct FilePickerFilter {
     name       @0 :Text;
     extensions @1 :List(Text);
     mimeTypes  @2 :List(T.MimeType);
+    openExtensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 struct PickedFile {
@@ -452,6 +466,7 @@ struct PickedFile {
     name     @1 :Text;
     mimeType @2 :T.MimeType;
     size     @3 :UInt64;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 # A portal is user-driven and cancellable; cancellation is a first-class
@@ -492,18 +507,19 @@ struct ShellEventFilter {
 }
 
 enum ShellEventKind {
-    launcherEvents     @0;
-    notificationEvents @1;
-    clipboardEvents    @2;
-    trayEvents         @3;
-    audioEvents        @4;
-    networkEvents      @5;
-    powerEvents        @6;
-    searchEvents       @7;
-    sessionEvents      @8;
-    bluetoothEvents    @9;
-    settingsEvents    @10;
-    custom            @11;
+    unknown @0;       # Backend could not determine
+    launcherEvents @1;
+    notificationEvents @2;
+    clipboardEvents @3;
+    trayEvents @4;
+    audioEvents @5;
+    networkEvents @6;
+    powerEvents @7;
+    searchEvents @8;
+    sessionEvents @9;
+    bluetoothEvents @10;
+    settingsEvents @11;
+    custom @12;
 }
 
 struct ShellEvent {
@@ -587,6 +603,7 @@ struct AiCompletionRequest {
     partialInput @0 :Text;
     context      @1 :AiCompletionContext;
     maxResults   @2 :UInt32;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 struct AiCompletionContext {
@@ -594,6 +611,7 @@ struct AiCompletionContext {
     currentApp     @1 :T.AppId;
     timeOfDay      @2 :T.Timestamp;
     mode           @3 :Text;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 struct AiCompletionResult {
@@ -602,6 +620,7 @@ struct AiCompletionResult {
     confidence    @2 :Float32;
     action        @3 :ShellAction;
     source        @4 :Text;
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 struct ShellAction {
@@ -620,6 +639,7 @@ struct HandoffRequest {
     targetDevice  @1 :Text;
     sessionId     @2 :T.SessionId;
     transferData  @3 :HandoffData;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 struct HandoffData {
@@ -627,6 +647,7 @@ struct HandoffData {
     clipboard     @1 :CB.ClipboardItem;
     searchContext @2 :Text;
     settingsDomain @3 :Text;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 struct HandoffResult {
@@ -643,6 +664,7 @@ struct VoiceShellResult {
     action         @2 :ShellAction;
     spokenResponse @3 :Text;
     audioResponse  @4 :T.DataHandle;
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 interface VoiceShellResultStream {
@@ -675,6 +697,7 @@ struct BriefResult {
     icon        @1 :T.DataHandle;
     action      @2 :ShellAction;
     confidence  @3 :Float32;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 struct AccessibilityMode {
@@ -694,6 +717,7 @@ struct ContextBubble {
     content       @3 :BubbleContent;
     lifetime      @4 :T.Duration;
     interactive   @5 :Bool;
+    extensions @6 :T.StringMap; # open; backend-declared keys
 }
 
 struct BubbleContent {

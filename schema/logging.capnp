@@ -140,6 +140,7 @@ struct LogFilter {
     # gap-detection lever.
     afterSequence @7 :UInt64;
     # Open metadata match.
+    extensions @8 :T.StringMap; # open; backend-declared keys
 }
 
 # ── The outcome ─────────────────────────────────────────────────────────
@@ -164,6 +165,7 @@ struct LogDomain {
     description @2 :Text;
     # Configured sampling rate, so a consumer can see what it is missing.
     samplingRate @3 :Float32;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 interface LogSubscription {

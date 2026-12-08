@@ -170,15 +170,17 @@ struct MediaPlayer {
     # Audit-8 additions:
     syncGroup @8 :Text;
     supportedFormats @9 :List(Text);
+    extensions @10 :T.StringMap; # open; backend-declared keys
 }
 
 enum PlaybackStatus {
-    stopped @0;
-    playing @1;
-    paused @2;
-    forward @3;
-    rewind @4;
-    custom @5;
+    unknown @0;       # Backend could not determine
+    stopped @1;
+    playing @2;
+    paused @3;
+    forward @4;
+    rewind @5;
+    custom @6;
 }
 
 enum RepeatMode {
@@ -237,6 +239,7 @@ struct Chapter {
     startTime @1 :T.Duration;
     endTime @2 :T.Duration;
     description @3 :Text;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Lyrics Data ────────────────────────────────────────────────────────
@@ -246,19 +249,22 @@ struct LyricsData {
     lines @0 :List(LyricLine);
     syncType @1 :SyncType;
     language @2 :Text;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 struct LyricLine {
     text @0 :Text;
     startTime @1 :T.Duration;
     endTime @2 :T.Duration;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 enum SyncType {
-    unsynchronized @0;
-    lineSync @1;
-    wordSync @2;
-    custom @3;
+    unknown @0;       # Backend could not determine
+    unsynchronized @1;
+    lineSync @2;
+    wordSync @3;
+    custom @4;
 }
 
 # ── Live Stream ────────────────────────────────────────────────────────
@@ -270,15 +276,17 @@ struct LiveStream {
     bitrate @2 :UInt64;
     viewerCount @3 :UInt64;
     streamHealth @4 :StreamHealth;
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 enum StreamHealth {
-    excellent @0;
-    good @1;
-    fair @2;
-    poor @3;
-    offline @4;
-    custom @5;
+    unknown @0;       # Backend could not determine
+    excellent @1;
+    good @2;
+    fair @3;
+    poor @4;
+    offline @5;
+    custom @6;
 }
 
 # ── Media Analytics ────────────────────────────────────────────────────
@@ -313,6 +321,7 @@ struct RecommendationScore {
     algorithm @3 :Text;
     # Confidence in this recommendation (0.0–1.0).
     confidence @4 :Float32;
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Share Preview ──────────────────────────────────────────────────────
@@ -331,6 +340,7 @@ struct SharePreview {
     thumbnailMime @4 :Text;
     # Duration of the media (for audio/video).
     duration @5 :T.Duration;
+    extensions @6 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Download Status ────────────────────────────────────────────────────
@@ -354,13 +364,14 @@ struct DownloadStatus {
 }
 
 enum DownloadState {
-    pending @0;
-    downloading @1;
-    paused @2;
-    completed @3;
-    failed @4;
-    cancelled @5;
-    custom @6;
+    unknown @0;       # Backend could not determine
+    pending @1;
+    downloading @2;
+    paused @3;
+    completed @4;
+    failed @5;
+    cancelled @6;
+    custom @7;
 }
 
 # ── Crossfade Configuration ────────────────────────────────────────────
@@ -378,11 +389,12 @@ struct CrossfadeConfig {
 }
 
 enum CrossfadeCurve {
-    linear @0;
-    equalPower @1;
-    exponential @2;
-    sCurve @3;
-    custom @4;
+    unknown @0;       # Backend could not determine
+    linear @1;
+    equalPower @2;
+    exponential @3;
+    sCurve @4;
+    custom @5;
 }
 
 # ── Live Stream Interaction ────────────────────────────────────────────
@@ -396,15 +408,17 @@ struct LiveInteraction {
     # Sender identity.
     senderId @3 :T.AppId;
     timestamp @4 :T.Timestamp;
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 enum LiveInteractionType {
-    chatMessage @0;
-    poll @1;
-    pollResponse @2;
-    reaction @3;
-    tip @4;
-    custom @5;
+    unknown @0;       # Backend could not determine
+    chatMessage @1;
+    poll @2;
+    pollResponse @3;
+    reaction @4;
+    tip @5;
+    custom @6;
 }
 
 # ── Transcode Progress ─────────────────────────────────────────────────
@@ -421,13 +435,15 @@ struct TranscodeProgress {
     outputFormat @4 :Text;
     # Estimated time remaining.
     estimatedRemaining @5 :T.Duration;
+    extensions @6 :T.StringMap; # open; backend-declared keys
 }
 
 enum TranscodeState {
-    queued @0;
-    processing @1;
-    completed @2;
-    failed @3;
-    cancelled @4;
-    custom @5;
+    unknown @0;       # Backend could not determine
+    queued @1;
+    processing @2;
+    completed @3;
+    failed @4;
+    cancelled @5;
+    custom @6;
 }

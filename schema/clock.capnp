@@ -121,11 +121,10 @@ struct TimerAnchor {
 }
 
 enum ClockDomain {
-    # Anchor is wall-clock time.
-    realtime @0;
-    # Anchor is relative to monotonic boot base.
-    monotonic @1;
-    custom @2;
+    unknown @0;       # Backend could not determine
+    realtime @1;
+    monotonic @2;
+    custom @3;
 }
 
 interface ClockService {
@@ -302,15 +301,12 @@ struct HolidayBehavior {
 }
 
 enum HolidayMode {
-    # Fire normally even on holidays.
-    fire @0;
-    # Skip the alarm on holidays.
-    skip @1;
-    # Adjust to a different time on holidays.
-    adjust @2;
-    # Snooze until next non-holiday.
-    snooze @3;
-    custom @4;
+    unknown @0;       # Backend could not determine
+    fire @1;
+    skip @2;
+    adjust @3;
+    snooze @4;
+    custom @5;
 }
 
 interface AlarmService {

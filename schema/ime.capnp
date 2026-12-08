@@ -73,7 +73,9 @@ interface ImeSession {
         # Ungated discovery: the methods that exist are published before any
         # capability is held, so a caller can learn what it could switch to.
         inputMethods  @6 :List(InputMethodInfo);
-    }
+    
+    extensions @7 :T.StringMap; # open; backend-declared keys
+}
 
     handshake @0 (request :C.SessionRequest)
                -> (response :HandshakeResponse);
@@ -190,6 +192,7 @@ struct ContextRequest {
     maxLength   @3 :UInt32;
     surrounding @4 :SurroundingText;
     metadata    @5 :List(T.Meta);
+    extensions @6 :T.StringMap; # open; backend-declared keys
 }
 
 struct ContextUpdate {
@@ -210,6 +213,7 @@ struct SurroundingText {
     # Pagination for large surrounding-text contexts.
     offset @4 :UInt64;
     limit  @5 :UInt64;
+    extensions @6 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Input Method ──────────────────────────────────────────────
@@ -224,6 +228,7 @@ struct InputMethodInfo {
     builtin   @6 :Bool;
     # Open token — see the conformance constants at the end of this file.
     modality  @7 :Text;
+    extensions @8 :T.StringMap; # open; backend-declared keys
 }
 
 struct InputMethodState {
@@ -236,6 +241,7 @@ struct InputMethodState {
     preeditCursor @4 :UInt32;
     languageStack @5 :List(T.Language);
     activeLanguage @6 :T.Language;
+    extensions @7 :T.StringMap; # open; backend-declared keys
 }
 
 struct CurrentMethod {
@@ -254,6 +260,7 @@ struct InputModalityInfo {
     languages   @2 :List(T.Language);
     available   @3 :Bool;
     capabilities @4 :List(Text);
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 # One open descriptor replaces the per-modality info museum (voice,
@@ -284,19 +291,20 @@ struct TextInputEventFilter {
 }
 
 enum TextInputEventKind {
-    commit                @0;
-    preedit               @1;
-    keyEvent              @2;
-    inputMethodChanged    @3;
-    virtualKeyboardShown  @4;
-    virtualKeyboardHidden @5;
-    voiceInput            @6;
-    handwriting           @7;
-    neuralInput           @8;
-    prediction            @9;
-    spatialKey            @10;
-    other                 @11;
-    custom                @12;
+    unknown @0;       # Backend could not determine
+    commit @1;
+    preedit @2;
+    keyEvent @3;
+    inputMethodChanged @4;
+    virtualKeyboardShown @5;
+    virtualKeyboardHidden @6;
+    voiceInput @7;
+    handwriting @8;
+    neuralInput @9;
+    prediction @10;
+    spatialKey @11;
+    other @12;
+    custom @13;
 }
 
 struct TextInputEvent {
@@ -319,6 +327,7 @@ struct TextInputEvent {
 struct CommitEvent {
     contextId @0 :T.ImeContextId;
     text      @1 :Text;
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 struct PreeditEvent {
@@ -327,6 +336,7 @@ struct PreeditEvent {
     cursorPosition @2 :UInt32;
     selectStart    @3 :UInt32;
     selectEnd      @4 :UInt32;
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 struct ImeKeyEvent {
@@ -347,6 +357,7 @@ struct VoiceInputEvent {
     confidence   @2 :Float32;
     partial      @3 :Bool;
     alternatives @4 :List(Text);
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 struct HandwritingEvent {
@@ -354,12 +365,14 @@ struct HandwritingEvent {
     recognized   @1 :Text;
     alternatives @2 :List(Text);
     confidence   @3 :Float32;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 struct NeuralInputEvent {
     command    @0 :Text;
     confidence @1 :Float32;
     timestamp  @2 :T.Timestamp;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 struct PredictionEvent {
@@ -368,6 +381,7 @@ struct PredictionEvent {
     corrections @2 :List(Text);
     emojis      @3 :List(Text);
     timestamp   @4 :T.Timestamp;
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 struct SpatialKeyEvent {
@@ -375,6 +389,7 @@ struct SpatialKeyEvent {
     key        @1 :Text;
     confidence @2 :Float32;
     timestamp  @3 :T.Timestamp;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 # A stroke's point and pressure arrays travel as BUFFER REFERENCES. A stylus
@@ -386,6 +401,7 @@ struct Stroke {
     pressure   @1 :T.DataHandle;
     pointCount @2 :UInt32;
     timestamp  @3 :T.Timestamp;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 struct DictationRequest {

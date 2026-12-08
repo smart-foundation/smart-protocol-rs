@@ -216,6 +216,7 @@ struct NotificationAction {
     icon @2 :T.DataHandle;
     # Action payload — actions that carry data.
     payload @3 :T.DataHandle;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Urgency Level ────────────────────────────────────────────
@@ -248,6 +249,7 @@ struct NotificationFilter {
     threadId @5 :Text;
     # Filter by batch (grouped notifications).
     batchId @6 :Text;
+    extensions @7 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Preview Content ──────────────────────────────────────────
@@ -261,6 +263,7 @@ struct PreviewContent {
     actions @2 :List(NotificationAction);
     # Preview body text (richer than notification body).
     body @3 :Text;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Notification Channel ─────────────────────────────────────
@@ -286,6 +289,7 @@ struct NotificationChannel {
     showOnLockScreen @8 :Bool;
     # Max notifications to show from this channel before compressing.
     maxVisible @9 :UInt32;
+    extensions @10 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Channel Stats ────────────────────────────────────────────
@@ -310,4 +314,5 @@ struct AttestationVerification {
     valid @0 :Bool;
     signer @1 :Text;
     timestamp @2 :T.Timestamp;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }

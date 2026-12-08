@@ -155,6 +155,7 @@ struct KeyboardLayout {
     rules @4 :Text;
     # ISO layout identifier.
     isoCode @5 :Text;
+    extensions @6 :T.StringMap; # open; backend-declared keys
 }
 
 struct InputDevice {
@@ -176,32 +177,32 @@ struct InputDevice {
 }
 
 enum InputDeviceKind {
-    keyboard @0;
-    pointer @1;
-    touchpad @2;
-    touch @3;
-    mouse @4;
-    gamepad @5;
-    joystick @6;
-    tablet @7;
-    stylus @8;
-    microphone @9;
-    fingerprintReader @10;
-    faceAuthCamera @11;
-    irisScanner @12;
-    voiceAuthMic @13;
-    pen @14;
-    airGesture @15;
-    hapticsOnly @16;
-    other @17;
-    # Audit-7: extended input modality device kinds.
-    eyeTracker @18;
-    voiceInput @19;
-    brainInput @20;
-    spatialInput @21;
-    digitalCrown @22;
-    cabinAttention @23;
-    custom @24;
+    unknown @0;       # Backend could not determine
+    keyboard @1;
+    pointer @2;
+    touchpad @3;
+    touch @4;
+    mouse @5;
+    gamepad @6;
+    joystick @7;
+    tablet @8;
+    stylus @9;
+    microphone @10;
+    fingerprintReader @11;
+    faceAuthCamera @12;
+    irisScanner @13;
+    voiceAuthMic @14;
+    pen @15;
+    airGesture @16;
+    hapticsOnly @17;
+    other @18;
+    eyeTracker @19;
+    voiceInput @20;
+    brainInput @21;
+    spatialInput @22;
+    digitalCrown @23;
+    cabinAttention @24;
+    custom @25;
 }
 
 struct InputDeviceFilter {
@@ -219,7 +220,8 @@ struct InputDeviceFilter {
 # Unknown values are ignored, never rejected (ai.capnp:43-47).
 struct UnknownInputEvent {
     typeId @0 :UInt64;
-    payload @1 :Data;
+    payload @1 :T.DataHandle;
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 struct DeviceEvent {
@@ -252,17 +254,18 @@ struct GamepadState {
     id @0 :T.DeviceId;
     name @1 :Text;
     # Float-axis values (-1.0..+1.0 typically).
-    values @2 :List(Float32);
+    values @2 :T.DataHandle;
     # Digital bits — one per physical button.
-    buttonsBool @3 :List(Bool);
+    buttonsBool @3 :T.DataHandle;
     # Hat switch values (-1, 0, 1) per hat; empty if no hats.
-    hats @4 :List(Int32);
+    hats @4 :T.DataHandle;
     # Battery / power.
     batteryPercent @5 :UInt16;
     # Touchpad mode if any (DS4-style).
     touchpad @6 :TouchpadState;
     # Carry-flag: a frame was just dropped to keep latency low.
     dropped @7 :Bool;
+    extensions @8 :T.StringMap; # open; backend-declared keys
 }
 
 struct TouchpadState {
@@ -299,26 +302,28 @@ struct HapticWaveform {
     # Waveform shape, backend-decoded.
     pattern @0 :HapticPattern;
     # Continuous-amplitude stream (amplitude 0.0..1.0).
-    amplitudeEnvelope @1 :List(Float32);
+    amplitudeEnvelope @1 :T.DataHandle;
     duration @2 :T.Duration;
     # Replay count: zero = loop forever.
     loop @3 :UInt32 = 0;
     # Audit-9: explicit amplitude points with timestamps.
     # Use instead of amplitudeEnvelope when precise timing is needed.
     amplitudePoints @4 :List(AmplitudePoint);
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 enum HapticPattern {
-    click @0;
-    doubleClick @1;
-    tick @2;
-    thud @3;
-    alert @4;
-    error @5;
-    notification @6;
-    custom @7;
-    ringing @8;
-    silence @9;
+    unknown @0;       # Backend could not determine
+    click @1;
+    doubleClick @2;
+    tick @3;
+    thud @4;
+    alert @5;
+    error @6;
+    notification @7;
+    custom @8;
+    ringing @9;
+    silence @10;
 }
 
 # ── Key bindings (global/system shortcuts) ──
@@ -330,6 +335,7 @@ struct KeyBinding {
     action @2 :KeyAction;
     # Optional application/service context this binding is scoped to.
     scope @3 :BindingScope;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 struct KeyTrigger {
@@ -377,11 +383,12 @@ struct BindingScope {
 
 # ── Biometrics (high-level reference, biometric.capnp is the spec) ──
 enum BiometricModality {
-    fingerprint @0;
-    face @1;
-    iris @2;
-    voice @3;
-    custom @4;
+    unknown @0;       # Backend could not determine
+    fingerprint @1;
+    face @2;
+    iris @3;
+    voice @4;
+    custom @5;
 }
 
 struct InputBiometricTemplate {
@@ -394,6 +401,7 @@ struct InputBiometricTemplate {
     lastUsedAt @4 :T.Timestamp;
     # How often it has matched.
     useCount @5 :UInt64;
+    extensions @6 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Gestures system-wide ──
@@ -409,31 +417,32 @@ struct GestureDef {
 }
 
 enum GestureKind {
-    tap @0;
-    doubleTap @1;
-    longPress @2;
-    drag @3;
-    pinch @4;
-    spread @5;
-    rotate @6;
-    edgeSwipe @7;
-    doubleEdgeSwipe @8;
-    twoFingerTap @9;
-    threeFingerTap @10;
-    fourFingerTap @11;
-    pinchToZoom @12;
-    swipeLeft @13;
-    swipeRight @14;
-    swipeUp @15;
-    swipeDown @16;
-    circle @17;
-    tripleTap @18;
-    fourFingerSwipeUp @19;
-    fourFingerSwipeDown @20;
-    knuckleTap @21;
-    pressure @22;
-    freeform @23;
-    custom @24;
+    unknown @0;       # Backend could not determine
+    tap @1;
+    doubleTap @2;
+    longPress @3;
+    drag @4;
+    pinch @5;
+    spread @6;
+    rotate @7;
+    edgeSwipe @8;
+    doubleEdgeSwipe @9;
+    twoFingerTap @10;
+    threeFingerTap @11;
+    fourFingerTap @12;
+    pinchToZoom @13;
+    swipeLeft @14;
+    swipeRight @15;
+    swipeUp @16;
+    swipeDown @17;
+    circle @18;
+    tripleTap @19;
+    fourFingerSwipeUp @20;
+    fourFingerSwipeDown @21;
+    knuckleTap @22;
+    pressure @23;
+    freeform @24;
+    custom @25;
 }
 
 struct GestureEvent {
@@ -474,10 +483,11 @@ struct EyeTrackerInfo {
 }
 
 enum EyeTrackingType {
-    remote @0;           # Screen-mounted tracker
-    wearable @1;         # Glasses-mounted tracker
-    integrated @2;       # Built into display
-    custom @3;
+    unknown @0;       # Backend could not determine
+    remote @1;           # Screen-mounted tracker
+    wearable @2;         # Glasses-mounted tracker
+    integrated @3;       # Built into display
+    custom @4;
 }
 
 struct EyeTrackingEvent {
@@ -507,11 +517,12 @@ struct VoiceInputDeviceInfo {
 }
 
 enum VoiceInputType {
-    nearfield @0;        # Close-talk microphone
-    farfield @1;         # Far-field microphone array
-    ambient @2;          # Ambient sound capture
-    bone @3;             # Bone conduction
-    custom @4;
+    unknown @0;       # Backend could not determine
+    nearfield @1;        # Close-talk microphone
+    farfield @2;         # Far-field microphone array
+    ambient @3;          # Ambient sound capture
+    bone @4;             # Bone conduction
+    custom @5;
 }
 
 # ── Brain-Computer Interface ──────────────────────────────────
@@ -530,10 +541,11 @@ struct BrainInputInfo {
 }
 
 enum BrainInputType {
-    eeg @0;             # Electroencephalography
-    emg @1;             # Electromyography
-    fnirs @2;           # Functional near-infrared spectroscopy
-    custom @3;
+    unknown @0;       # Backend could not determine
+    eeg @1;             # Electroencephalography
+    emg @2;             # Electromyography
+    fnirs @3;           # Functional near-infrared spectroscopy
+    custom @4;
 }
 
 struct BrainInputEvent {
@@ -542,14 +554,16 @@ struct BrainInputEvent {
     confidence @1 :Float32;
     mentalState @2 :MentalState;
     timestamp @3 :T.Timestamp;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 enum MentalState {
-    relaxed @0;
-    focused @1;
-    stressed @2;
-    drowsy @3;
-    custom @4;
+    unknown @0;       # Backend could not determine
+    relaxed @1;
+    focused @2;
+    stressed @3;
+    drowsy @4;
+    custom @5;
 }
 
 # ── AR/VR Spatial Input ───────────────────────────────────────
@@ -567,10 +581,11 @@ struct SpatialInputInfo {
 }
 
 enum SpatialTrackingType {
-    insideOut @0;        # Camera-based (Quest, Vision Pro)
-    outsideIn @1;        # External sensors (Vive)
-    hybrid @2;           # Combination
-    custom @3;
+    unknown @0;       # Backend could not determine
+    insideOut @1;        # Camera-based (Quest, Vision Pro)
+    outsideIn @2;        # External sensors (Vive)
+    hybrid @3;           # Combination
+    custom @4;
 }
 
 struct SpatialInputEvent {
@@ -584,12 +599,13 @@ struct SpatialInputEvent {
 }
 
 enum SpatialInputKind {
-    hand @0;
-    eye @1;
-    head @2;
-    body @3;
-    controller @4;
-    custom @5;
+    unknown @0;       # Backend could not determine
+    hand @1;
+    eye @2;
+    head @3;
+    body @4;
+    controller @5;
+    custom @6;
 }
 
 
@@ -618,11 +634,12 @@ struct DigitalCrownEvent {
 }
 
 enum CrownAction {
-    rotate @0;
-    press @1;
-    doublePress @2;
-    longPress @3;
-    custom @4;
+    unknown @0;       # Backend could not determine
+    rotate @1;
+    press @2;
+    doublePress @3;
+    longPress @4;
+    custom @5;
 }
 
 # ── Cabin Attention (Car) ─────────────────────────────────────
@@ -650,14 +667,16 @@ struct CabinAttentionEvent {
     state @2 :Text;
     confidence @3 :Float32;
     timestamp @4 :T.Timestamp;
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 enum AttentionKind {
-    driver @0;
-    passenger @1;
-    child @2;
-    pet @3;
-    custom @4;
+    unknown @0;       # Backend could not determine
+    driver @1;
+    passenger @2;
+    child @3;
+    pet @4;
+    custom @5;
 }
 
 # ── Haptic Direction (spatial haptics) ────────────────────────
@@ -687,23 +706,24 @@ struct AmplitudePoint {
 # Typed capability flags for input devices. Replaces the bare
 # Text convention in InputDeviceFilter.requireCapabilities.
 enum InputCapability {
-    keyboard @0;
-    mouse @1;
-    touchpad @2;
-    touchscreen @3;
-    gamepad @4;
-    joystick @5;
-    stylus @6;
-    eyeTracker @7;
-    voiceInput @8;
-    gesture @9;
-    brainInput @10;
-    haptics @11;
-    spatialInput @12;
-    digitalCrown @13;
-    cabinAttention @14;
-    other @15;
-    custom @16;
+    unknown @0;       # Backend could not determine
+    keyboard @1;
+    mouse @2;
+    touchpad @3;
+    touchscreen @4;
+    gamepad @5;
+    joystick @6;
+    stylus @7;
+    eyeTracker @8;
+    voiceInput @9;
+    gesture @10;
+    brainInput @11;
+    haptics @12;
+    spatialInput @13;
+    digitalCrown @14;
+    cabinAttention @15;
+    other @16;
+    custom @17;
 }
 
 # ── Input Event Subscription (Audit-9) ────────────────────────────
@@ -784,6 +804,7 @@ struct InputMacroInfo {
     createdAt @4 :T.Timestamp;
     lastPlayedAt @5 :T.Timestamp;
     playCount @6 :UInt32;
+    extensions @7 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Device Coordination (Audit-10) ──────────────────────────────────────
@@ -802,10 +823,11 @@ struct DeviceCoordination {
 }
 
 enum CoordinationMode {
-    independent @0;      # No coordination
-    synchronized @1;     # Strictly synchronized actions
-    masterSlave @2;       # One device leads, others follow
-    collaborative @3;     # Devices contribute to a shared state
+    unknown @0;       # Backend could not determine
+    independent @1;      # No coordination
+    synchronized @2;     # Strictly synchronized actions
+    masterSlave @3;       # One device leads, others follow
+    collaborative @4;     # Devices contribute to a shared state
 }
 
 # ── Gesture Learning Session (Audit-10) ──────────────────────────────────

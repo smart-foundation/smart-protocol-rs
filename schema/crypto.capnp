@@ -225,6 +225,7 @@ struct SupportedAlgorithms {
     keyFormats @7 :List(Text);
     # DRBG mechanisms (open tokens).
     drbgMechanisms @8 :List(Text);
+    extensions @9 :T.StringMap; # open; backend-declared keys
 }
 
 struct HwAcceleration {
@@ -234,6 +235,7 @@ struct HwAcceleration {
     # would freeze today's accelerator market into the contract.
     provider @1 :Text;
     description @2 :Text;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 # ─── Streaming AEAD ──────────────────────────────────────────────────
@@ -243,6 +245,7 @@ struct EncryptStreamRequest {
     key @1 :T.DataHandle;
     nonce @2 :T.DataHandle;
     associatedData @3 :T.DataHandle;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 interface EncryptStream {
@@ -262,6 +265,7 @@ struct DecryptStreamRequest {
     key @1 :T.DataHandle;
     nonce @2 :T.DataHandle;
     associatedData @3 :T.DataHandle;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 interface DecryptStream {
@@ -375,6 +379,7 @@ struct HashResult {
 struct HashStreamRequest {
     algorithm @0 :Text;
     outputLength @1 :UInt32;
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 interface HashStream {
@@ -390,6 +395,7 @@ struct HmacRequest {
     algorithm @0 :Text;
     key @1 :T.DataHandle;
     data @2 :T.DataHandle;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 struct HmacResult {
@@ -400,6 +406,7 @@ struct HmacResult {
 struct HmacStreamRequest {
     algorithm @0 :Text;
     key @1 :T.DataHandle;
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 interface HmacStream {
@@ -471,6 +478,7 @@ struct EncryptRequest {
     nonce @2 :T.DataHandle;
     plaintext @3 :T.DataHandle;
     associatedData @4 :T.DataHandle;
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 struct EncryptResult {
@@ -489,6 +497,7 @@ struct DecryptRequest {
     ciphertext @3 :T.DataHandle;
     tag @4 :T.DataHandle;         # Separate tag (if not appended)
     associatedData @5 :T.DataHandle;
+    extensions @6 :T.StringMap; # open; backend-declared keys
 }
 
 struct DecryptResult {
@@ -604,6 +613,7 @@ struct KeyAgreementRequest {
     algorithm @0 :Text;
     privateKey @1 :T.DataHandle;
     peerPublicKey @2 :T.DataHandle;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 struct KeyAgreementResult {
@@ -753,6 +763,7 @@ struct VerifyChainResult {
     errors @1 :List(ChainError);
     leafCertificate @2 :CertificateInfo;
     chain @3 :List(CertificateInfo);
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 struct ChainError {

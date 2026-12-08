@@ -49,6 +49,7 @@ struct CredentialStrengthAssessment {
     entropyBits @1 :Int64;
     # Human-readable explanation ("dictionary word", "4-digit PIN", etc.).
     notes @2 :Text;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Lock Method Requirement (Composed Multi-Factor) ──────────────────
@@ -93,6 +94,7 @@ struct SessionDescriptor {
     attestation @7 :RemoteAttestation;
     # Whether this session is cryptographically bound to the device.
     deviceBound @8 :Bool;
+    extensions @9 :T.StringMap; # open; backend-declared keys
 }
 
 struct CallerIdentity {
@@ -102,18 +104,16 @@ struct CallerIdentity {
     methodsUsed @2 :List(LockMethod);
     # Optional originating app/process.
     processId @3 :T.ProcessId;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 enum SessionScope {
-    # Session valid only for the current seat.
-    seat @0;
-    # Session valid for the whole device.
-    device @1;
-    # Session valid across paired devices (SaaS-style trust).
-    paired @2;
-    # Session valid for a specific app only.
-    application @3;
-    custom @4;
+    unknown @0;       # Backend could not determine
+    seat @1;
+    device @2;
+    paired @3;
+    application @4;
+    custom @5;
 }
 
 struct RemoteAttestation {
@@ -167,15 +167,16 @@ enum AccessErrorCode {
 # idle timeout, policy enforcement, remote admin command, or failure
 # recovery? LockReason provides that without string parsing.
 enum LockReason {
-    user @0;              # User explicitly locked the device
-    idle @1;              # Idle timeout triggered lock
-    policy @2;            # Policy enforcement (e.g. screen lock policy)
-    remoteAdmin @3;       # Remote admin / MDM command
-    failureRecovery @4;   # Lock after too many failed attempts
-    scheduled @5;         # Scheduled lock (e.g. end-of-day)
-    boot @6;              # Device booted in locked state
-    suspend @7;           # Device resumed from suspend and requires auth
-    custom @8;
+    unknown @0;       # Backend could not determine
+    user @1;              # User explicitly locked the device
+    idle @2;              # Idle timeout triggered lock
+    policy @3;            # Policy enforcement (e.g. screen lock policy)
+    remoteAdmin @4;       # Remote admin / MDM command
+    failureRecovery @5;   # Lock after too many failed attempts
+    scheduled @6;         # Scheduled lock (e.g. end-of-day)
+    boot @7;              # Device booted in locked state
+    suspend @8;           # Device resumed from suspend and requires auth
+    custom @9;
 }
 
 # ── Policy Violation ──────────────────────────────────────────────────
@@ -191,6 +192,7 @@ struct PolicyViolation {
     requirement @2 :Text;
     # Whether the user can override this violation.
     overrideable @3 :Bool;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Access Session ─────────────────────────────────────────────────────
@@ -217,6 +219,7 @@ struct AccessSession {
     mfaUsed @7 :Bool;
     # Whether the session is currently active.
     active @8 :Bool;
+    extensions @9 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Credential Recovery ────────────────────────────────────────────────
@@ -226,12 +229,13 @@ struct AccessSession {
 # recovery flows complete the credential lifecycle.
 
 enum RecoveryMethod {
-    recoveryCode @0;       # One-time recovery codes
-    backupCredential @1;   # Backup credential (second device, hardware key)
-    mdmInitiated @2;       # MDM-initiated credential reset
-    trustedDevice @3;      # Trusted device recovery
-    helpDesk @4;           # Help desk / admin-assisted recovery
-    custom @5;
+    unknown @0;       # Backend could not determine
+    recoveryCode @1;       # One-time recovery codes
+    backupCredential @2;   # Backup credential (second device, hardware key)
+    mdmInitiated @3;       # MDM-initiated credential reset
+    trustedDevice @4;      # Trusted device recovery
+    helpDesk @5;           # Help desk / admin-assisted recovery
+    custom @6;
 }
 
 struct RecoveryCode {
@@ -268,6 +272,7 @@ struct BackupCredential {
     maxUses @4 :UInt32;
     # Number of times this backup has been used.
     usedCount @5 :UInt64;
+    extensions @6 :T.StringMap; # open; backend-declared keys
 }
 
 struct RecoverySession {
@@ -300,15 +305,16 @@ struct RecoverySession {
 }
 
 enum RecoveryState {
-    initiated @0;       # Recovery flow started
-    awaitingCode @1;    # Waiting for recovery code input
-    awaitingMfa @2;     # Waiting for MFA verification
-    awaitingApproval @3; # Waiting for the canonical approval decision
-    inProgress @4;      # Recovery being processed
-    completed @5;       # Recovery successful
-    failed @6;          # Recovery failed
-    expired @7;         # Recovery session expired
-    custom @8;
+    unknown @0;       # Backend could not determine
+    initiated @1;       # Recovery flow started
+    awaitingCode @2;    # Waiting for recovery code input
+    awaitingMfa @3;     # Waiting for MFA verification
+    awaitingApproval @4; # Waiting for the canonical approval decision
+    inProgress @5;      # Recovery being processed
+    completed @6;       # Recovery successful
+    failed @7;          # Recovery failed
+    expired @8;         # Recovery session expired
+    custom @9;
 }
 
 # ── Lock Method ─────────────────────────────────────────────────────────
@@ -343,6 +349,7 @@ struct Credential {
     revoked @6 :Bool;
     # Audit-7: typed strength assessment for this credential.
     strength @7 :CredentialStrengthAssessment;
+    extensions @8 :T.StringMap; # open; backend-declared keys
 }
 
 # Default untyped credential value. Implementations may use richer types
@@ -351,7 +358,7 @@ struct CredentialValue {
     union {
         password @0 :Text;
         pin @1 :Text;
-        pattern @2 :List(UInt8);
+        pattern @2 :T.DataHandle;
         # Reference to a biometric template in biometric.capnp space.
         biometricTemplate @3 :T.BiometricId;
         # PKCS#11 / PIV token identifier.
@@ -405,6 +412,7 @@ struct AccessState {
     lockReason @8 :LockReason;
     # Audit-7: active session (if unlocked).
     activeSession @9 :AccessSession;
+    extensions @10 :T.StringMap; # open; backend-declared keys
 }
 
 struct LockoutInfo {
@@ -450,6 +458,7 @@ struct UnlockSuccess {
     mfaUsed @3 :Bool;
     # Audit-7: the newly created session descriptor.
     session @4 :AccessSession;
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 struct UnlockFailure {
@@ -485,7 +494,8 @@ struct MfaChallenge {
     # When it must be answered by.
     expiresAt @3 :T.Timestamp;
     # Challenge-specific payload (TOTP URI, push challenge nonce, etc.).
-    payload @4 :Data;
+    payload @4 :T.DataHandle;
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 # MFA Verify Result
@@ -503,13 +513,14 @@ struct MfaVerifyResult {
 }
 
 enum MfaMethod {
-    totp @0;
-    push @1;
-    hardwareKey @2;
-    backupCode @3;
-    sms @4;
-    email @5;
-    custom @6;
+    unknown @0;       # Backend could not determine
+    totp @1;
+    push @2;
+    hardwareKey @3;
+    backupCode @4;
+    sms @5;
+    email @6;
+    custom @7;
 }
 
 struct MfaEnrollment {
@@ -520,6 +531,7 @@ struct MfaEnrollment {
     enrolledAt @2 :T.Timestamp;
     # Whether the enrollment is currently active.
     active @3 :Bool;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Unlock Request ──────────────────────────────────────────────────────
@@ -585,22 +597,23 @@ struct AccessFilter {
 }
 
 enum AccessEventType {
-    locked @0;
-    unlocked @1;
-    failedAttempt @2;
-    lockoutStarted @3;
-    lockoutEnded @4;
-    authMethodChanged @5;
-    lockoutPolicyChanged @6;
-    mfaEnrolled @7;
-    mfaRevoked @8;
-    credentialEnrolled @9;
-    credentialRevoked @10;
-    backendUnavailable @11;
-    sessionRevoked @12;
-    recoveryStateChange @13;
-    backupRotated @14;
-    custom @15;
+    unknown @0;       # Backend could not determine
+    locked @1;
+    unlocked @2;
+    failedAttempt @3;
+    lockoutStarted @4;
+    lockoutEnded @5;
+    authMethodChanged @6;
+    lockoutPolicyChanged @7;
+    mfaEnrolled @8;
+    mfaRevoked @9;
+    credentialEnrolled @10;
+    credentialRevoked @11;
+    backendUnavailable @12;
+    sessionRevoked @13;
+    recoveryStateChange @14;
+    backupRotated @15;
+    custom @16;
 }
 
 # ── Service ─────────────────────────────────────────────────────────────
@@ -729,15 +742,17 @@ struct AccessBackend {
     kind @4 :Text;
     # Trust level of this backend (higher = more trusted).
     trustLevel @5 :BackendTrustLevel;
+    extensions @6 :T.StringMap; # open; backend-declared keys
 }
 
 enum BackendTrustLevel {
-    untrusted @0;
-    low @1;
-    medium @2;
-    high @3;
-    maximum @4;
-    custom @5;
+    unknown @0;       # Backend could not determine
+    untrusted @1;
+    low @2;
+    medium @3;
+    high @4;
+    maximum @5;
+    custom @6;
 }
 
 struct RecoveryStateChangeEvent {
@@ -751,6 +766,7 @@ struct RecoveryStateChangeEvent {
     timestamp @3 :T.Timestamp;
     # Optional human-readable reason for the state change.
     reason @4 :Text;
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 struct BackupRotatedEvent {

@@ -171,6 +171,7 @@ struct LaunchSuccess {
     pid @1 :T.ProcessId;
     timestamp @2 :T.Timestamp;
     instance @3 :AppInstanceRef;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Launch Args (typed) ──────────────────────────────────────
@@ -193,6 +194,7 @@ struct LaunchArgs {
 struct LaunchArg {
     key @0 :Text;
     value @1 :LaunchArgValue;
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 struct LaunchArgValue {
@@ -218,6 +220,7 @@ struct AppSearchResult {
     # which field each referred to — one missed field turned highlights into
     # garbage.
     highlights @2 :List(Match);
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 struct Match {
@@ -246,6 +249,7 @@ struct AppSearchFilter {
     installed @4 :T.BoolFilter;
     # Only apps matching these names (substring match).
     nameContains @5 :Text;
+    extensions @6 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Filter ────────────────────────────────────────────────────
@@ -262,6 +266,7 @@ struct AppFilter {
     maxVersion @7 :T.Version;
     # Install state only. Runtime lifecycle is app.capnp's `AppLifecycle`.
     state @8 :AppState;
+    extensions @9 :T.StringMap; # open; backend-declared keys
 }
 
 # ── App Info ──────────────────────────────────────────────────
@@ -287,6 +292,7 @@ struct AppInfo {
     installDate @14 :T.Timestamp;
     lastUsed @15 :T.Timestamp;
     minVersion @16 :T.Version;
+    extensions @17 :T.StringMap; # open; backend-declared keys
 }
 
 # INSTALL state only. A launcher that shows "running" reads app.capnp.
@@ -316,11 +322,13 @@ struct AppIndexStats {
     totalStorageBytes @4 :UInt64;
     # Timestamp of this snapshot.
     capturedAt @5 :T.Timestamp;
+    extensions @6 :T.StringMap; # open; backend-declared keys
 }
 
 struct CategoryCount {
     category @0 :Text;
     count @1 :UInt32;
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 struct SourceCount {
@@ -345,11 +353,12 @@ struct AppIndexSubscriptionFilter {
 }
 
 enum AppIndexEventType {
-    installed @0;
-    updated @1;
-    uninstalled @2;
-    stateChanged @3;
-    custom @4;
+    unknown @0;       # Backend could not determine
+    installed @1;
+    updated @2;
+    uninstalled @3;
+    stateChanged @4;
+    custom @5;
 }
 
 # ── Events ────────────────────────────────────────────────────
@@ -374,6 +383,7 @@ struct AppIndexInstallEvent {
     name @1 :Text;
     version @2 :T.Version;
     timestamp @3 :T.Timestamp;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 struct AppIndexUpdateEvent {

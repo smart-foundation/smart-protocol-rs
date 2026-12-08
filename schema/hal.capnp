@@ -82,6 +82,7 @@ struct MemoryAccess {
     flags @2 :T.PageFlags;
     # Backend may map this with cache disabled, write-through, etc.
     cacheMode @3 :MapCacheMode;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 enum MapCacheMode {
@@ -172,6 +173,7 @@ struct HalAuthority {
     # Authority over power state transitions of which devices.
     powerTargets @3 :List(T.HalDeviceId);
     # Open metadata.
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Device and bus description ──────────────────────────────────────────
@@ -193,6 +195,7 @@ struct DeviceDescriptor {
     # Interrupt levels this device can use, as typed values.
     interruptModes @9 :List(T.InterruptLevel);
     # Open metadata: anything else enumeration produced.
+    extensions @10 :T.StringMap; # open; backend-declared keys
 }
 
 struct HalDeviceInfo {
@@ -207,6 +210,7 @@ struct HalDeviceInfo {
     maxRegions @5 :UInt32;
     # Maximum DMA channels.
     maxDmaChannels @6 :UInt32;
+    extensions @7 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Hardware description ────────────────────────────────────────────────
@@ -224,6 +228,7 @@ struct HardwareDescription {
     # Signature identifying this specific description (OEM id, DT root
     # compatible string, …), open and backend-declared.
     signature @3 :Text;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Bus topology ────────────────────────────────────────────────────────
@@ -235,6 +240,7 @@ struct BusTopology {
     children @1 :List(BusNode);
     # Topology walk depth.
     depth @2 :UInt16;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 struct BusNode {
@@ -245,6 +251,7 @@ struct BusNode {
     parent @2 :T.BusAddress;
     # Open bus token for this node.
     busType @3 :Text;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 interface BusDiscoveryService {
@@ -289,6 +296,7 @@ struct BusAttachEvent {
     device @1 :T.HalDeviceId;
     # Open hardware class token (network, display, storage, …).
     hardwareClass @2 :Text;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Per-address DMA helpers ─────────────────────────────────────────────
@@ -301,6 +309,7 @@ struct DmaAddrRequest {
     direction @3 :DmaDirection;
     # Driver may hint; backend overrides with physical it can map.
     preferredAddress @4 :UInt64;
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 interface DmaMapService {
@@ -337,6 +346,7 @@ struct DmaBufShareRequest {
     # Processes that should have access to this buffer.
     shareWith @5 :List(T.ProcessId);
     label @6 :Text;
+    extensions @7 :T.StringMap; # open; backend-declared keys
 }
 
 struct MappedRegionInfo {
@@ -349,6 +359,7 @@ struct MappedRegionInfo {
     owner @5 :T.ProcessId;
     # What the mapping is for, as an open token ("mmio", "dma", "shared").
     purpose @6 :Text;
+    extensions @7 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Config space ────────────────────────────────────────────────────────
@@ -480,6 +491,7 @@ struct DmaAllocRequest {
     maxBurst @2 :UInt32;
     scatterGather @3 :Bool;
     label @4 :Text;
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 struct InterruptInfo {

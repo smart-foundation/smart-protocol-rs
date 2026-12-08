@@ -171,6 +171,7 @@ struct CapabilityUsage {
     maxUses @3 :UInt64;
     # Maximum number of delegation levels (0 = unlimited).
     maxDelegationDepth @4 :UInt32;
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 # The authority algebra. Closed because it is a grammar, not a fashion:
@@ -180,17 +181,18 @@ struct CapabilityUsage {
 # to be added here to be usable: the field is an open list of tokens on
 # the wire.
 enum Operation {
-    read @0;
-    write @1;
-    execute @2;
-    subscribe @3;
-    publish @4;
-    create @5;
-    destroy @6;
-    attenuate @7;
-    transfer @8;
-    revoke @9;
-    custom @10;
+    unknown @0;       # Backend could not determine
+    read @1;
+    write @2;
+    execute @3;
+    subscribe @4;
+    publish @5;
+    create @6;
+    destroy @7;
+    attenuate @8;
+    transfer @9;
+    revoke @10;
+    custom @11;
 }
 
 struct Constraints {
@@ -204,6 +206,7 @@ struct Constraints {
     shareable @3 :Bool = true;
     # Whether the holder can attenuate further.
     attenuatable @4 :Bool = true;
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 struct TimeBox {
@@ -330,11 +333,12 @@ interface CapabilityService {
 
 # Cascade control for revocation.
 enum RevocationCascade {
-    subtree @0;       # Revoke this capability and all descendants
-    children @1;      # Revoke only direct children
-    all @2;           # Revoke all derivatives anywhere
-    issuer @3;        # Revoke all capabilities from the same issuer
-    custom @4;
+    unknown @0;       # Backend could not determine
+    subtree @1;       # Revoke this capability and all descendants
+    children @2;      # Revoke only direct children
+    all @3;           # Revoke all derivatives anywhere
+    issuer @4;        # Revoke all capabilities from the same issuer
+    custom @5;
 }
 
 # Refresh an expiring capability.
@@ -345,6 +349,7 @@ struct RefreshRequest {
     newExpiry @1 :T.Timestamp;
     # Tighter constraints (optional, for progressive tightening).
     tighterConstraints @2 :Constraints;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 # Named bundle of capabilities.
@@ -357,6 +362,7 @@ struct CapabilityGroup {
     description @2 :Text;
     # Whether the group can be shared with other entities.
     shareable @3 :Bool;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 struct IssueRequest {
@@ -373,6 +379,7 @@ struct VerifyRequest {
     cap @0 :Capability;
     operation @1 :Operation;
     target @2 :Text;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 struct CapabilityFilter {
@@ -383,6 +390,7 @@ struct CapabilityFilter {
     issuer @3 :Text;
     # Filter by delegation depth (max depth to return).
     maxDepth @4 :UInt32;
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 # `unknown @0 :T.UnknownEvent` is the R7 terminator (TIMELESSNESS.md:98):
@@ -404,12 +412,14 @@ struct AttenuationEvent {
     parent @0 :Capability;
     derived @1 :Capability;
     droppedOps @2 :List(Operation);
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 struct TransferEvent {
     cap @0 :Capability;
     from @1 :Text;
     to @2 :Text;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 struct RevocationNoticeEvent {
@@ -423,6 +433,7 @@ struct RevocationNoticeEvent {
     timestamp @3 :T.Timestamp;
     # Whether all derivatives were also revoked.
     cascadeApplied @4 :Bool;
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 # One pull path only: hold the subscription reference and pull from it.
@@ -440,6 +451,7 @@ interface CapabilitySubscription {
 struct CapabilityPullResult {
     events    @0 :List(CapabilityEvent);
     totalCount @1 :UInt32;
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Capability Audit ────────────────────────────────────────────────────
@@ -469,26 +481,21 @@ struct AuditEntry {
 }
 
 enum AuditEventType {
-    issued @0;
-    attenuated @1;
-    transferred @2;
-    revoked @3;
-    refreshed @4;
-    verified @5;
-    conditionChecked @6;
-    groupCreated @7;
-    groupModified @8;
-    snapshotTaken @9;
-    custom @10;
-    # H7/H2 (approval). APPENDED, never renumbered: `custom @10` stays
-    # exactly where it was and remains the catch-all — these three are
-    # named instances of it, and named instances take fresh ordinals
-    # because ordinals never move. The H2 wave renamed the three
-    # variants from `enrollment*` to `approval*`; the ORDINALS are the
-    # ones the H7 wave published.
-    approvalRequested @11;
-    approvalApproved @12;
-    approvalDenied @13;
+    unknown @0;       # Backend could not determine
+    issued @1;
+    attenuated @2;
+    transferred @3;
+    revoked @4;
+    refreshed @5;
+    verified @6;
+    conditionChecked @7;
+    groupCreated @8;
+    groupModified @9;
+    snapshotTaken @10;
+    custom @11;
+    approvalRequested @12;
+    approvalApproved @13;
+    approvalDenied @14;
 }
 
 struct AuditFilter {
@@ -515,6 +522,7 @@ struct AuditExportRequest {
     filter @1 :AuditFilter;
     # Whether to include proof fields in the export.
     includeProofs @2 :Bool;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 struct ComplianceReport {
@@ -537,13 +545,14 @@ struct ComplianceReport {
     status @8 :ComplianceStatus;
     # Non-compliance findings.
     findings @9 :List(ComplianceFinding);
+    extensions @10 :T.StringMap; # open; backend-declared keys
 }
 
 enum ComplianceStatus {
-    compliant @0;
-    nonCompliant @1;
-    partial @2;
-    unknown @3;
+    unknown @0;
+    compliant @1;
+    nonCompliant @2;
+    partial @3;
     custom @4;
 }
 
@@ -556,13 +565,15 @@ struct ComplianceFinding {
     target @2 :Text;
     # Recommended remediation.
     recommendation @3 :Text;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 enum ComplianceSeverity {
-    info @0;
-    warning @1;
-    critical @2;
-    custom @3;
+    unknown @0;       # Backend could not determine
+    info @1;
+    warning @2;
+    critical @3;
+    custom @4;
 }
 
 # ═══════════════════════════════════════════════════════════════════════

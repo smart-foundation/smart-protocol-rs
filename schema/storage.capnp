@@ -641,11 +641,12 @@ struct SmartAttribute {
 }
 
 enum SmartTestType {
-    short @0;        # Short self-test (~2 minutes)
-    long @1;         # Extended self-test (~hours)
-    conveyance @2;   # Conveyance test (for shipping)
-    selective @3;    # Selective test (specific LBAs)
-    custom @4;
+    unknown @0;       # Backend could not determine
+    short @1;        # Short self-test (~2 minutes)
+    long @2;         # Extended self-test (~hours)
+    conveyance @3;   # Conveyance test (for shipping)
+    selective @4;    # Selective test (specific LBAs)
+    custom @5;
 }
 
 struct SmartTestResult {
@@ -834,10 +835,11 @@ struct CacheTierRemove {
 }
 
 enum CachePolicy {
-    writeBack @0;     # Writes go to cache first, flushed later
-    writeThrough @1;  # Writes go to both cache and backing device
-    readAhead @2;     # Only read caching
-    custom @3;
+    unknown @0;       # Backend could not determine
+    writeBack @1;     # Writes go to cache first, flushed later
+    writeThrough @2;  # Writes go to both cache and backing device
+    readAhead @3;     # Only read caching
+    custom @4;
 }
 
 # ─── Partition Operations ────────────────────────────────────────
@@ -980,13 +982,14 @@ struct MigrateVolumeRequest {
 }
 
 enum VolumeMigrationState {
-    pending @0;
-    running @1;
-    completed @2;
-    failed @3;
-    paused @4;
-    cancelled @5;
-    custom @6;
+    unknown @0;       # Backend could not determine
+    pending @1;
+    running @2;
+    completed @3;
+    failed @4;
+    paused @5;
+    cancelled @6;
+    custom @7;
 }
 
 struct MigrationProgress {
@@ -1007,21 +1010,23 @@ struct MigrationProgress {
 # ─── Storage Tiering ──────────────────────────────────────────
 
 enum StorageTierAction {
-    promote @0;       # Move to faster tier
-    demote @1;        # Move to slower tier
-    lock @2;          # Prevent tier changes
-    unlock @3;        # Allow tier changes
-    custom @4;
+    unknown @0;       # Backend could not determine
+    promote @1;       # Move to faster tier
+    demote @2;        # Move to slower tier
+    lock @3;          # Prevent tier changes
+    unlock @4;        # Allow tier changes
+    custom @5;
 }
 
 # ─── Storage Tier ──────────────────────────────────────────────
 
 enum StorageTier {
-    hot @0;
-    warm @1;
-    cold @2;
-    archive @3;
-    custom @4;
+    unknown @0;       # Backend could not determine
+    hot @1;
+    warm @2;
+    cold @3;
+    archive @4;
+    custom @5;
 }
 
 struct StorageTierRequest {
@@ -1042,10 +1047,11 @@ struct StorageTierStatus {
 # ─── Replication ──────────────────────────────────────────────
 
 enum ReplicationMode {
-    sync @0;          # Synchronous (zero data loss)
-    async @1;         # Asynchronous (eventual consistency)
-    semiSync @2;      # Semi-synchronous (configurable lag)
-    custom @3;
+    unknown @0;       # Backend could not determine
+    sync @1;          # Synchronous (zero data loss)
+    async @2;         # Asynchronous (eventual consistency)
+    semiSync @3;      # Semi-synchronous (configurable lag)
+    custom @4;
 }
 
 struct ReplicatePoolRequest {
@@ -1059,13 +1065,14 @@ struct ReplicatePoolRequest {
 }
 
 enum ReplicationState {
-    initializing @0;
-    active @1;
-    syncing @2;
-    paused @3;
-    failed @4;
-    split @5;        # Source and target diverged
-    custom @6;
+    unknown @0;       # Backend could not determine
+    initializing @1;
+    active @2;
+    syncing @3;
+    paused @4;
+    failed @5;
+    split @6;        # Source and target diverged
+    custom @7;
 }
 
 struct PoolReplicationStatus {

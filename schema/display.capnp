@@ -452,6 +452,7 @@ struct ColorProfile {
     maxLuminance @5 :Float32;
     # Is this HDR-capable (maxLuminance > 250 nits).
     isHdr @6 :Bool;
+    extensions @7 :T.StringMap; # open; backend-declared keys
 }
 
 
@@ -479,11 +480,11 @@ enum HdrStandard {
 }
 
 enum PqMode {
-    l1 @0;
-    l5 @1;
-    other @2;
-    # Backend-specific PQ mode.
-    custom @3;
+    unknown @0;       # Backend could not determine
+    l1 @1;
+    l5 @2;
+    other @3;
+    custom @4;
 }
 
 struct HdcpState {
@@ -496,12 +497,14 @@ struct HdcpState {
 struct ContentProtectionResult {
     success @0 :Bool;
     error @1 :T.Error;
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 struct ContentProtectionState {
     enabled @0 :Bool;
     version @1 :UInt8;
     streamType @2 :Text;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 struct ApplyResult {
@@ -509,11 +512,13 @@ struct ApplyResult {
     ok @0 :Bool;
     # Per-field errors when ok=false.
     failures @1 :List(FieldError);
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 struct FieldError {
     field @0 :Text;
     reason @1 :Text;
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 struct MonitorEvent {
@@ -543,6 +548,7 @@ struct LogicalMonitor {
     position @3 :T.Vec2i;
     scale @4 :Float32;
     transform @5 :T.SurfaceTransform;
+    extensions @6 :T.StringMap; # open; backend-declared keys
 }
 
 struct LogicalMonitorConfig {
@@ -552,6 +558,7 @@ struct LogicalMonitorConfig {
     scale @3 :Float32;
     transform @4 :T.SurfaceTransform;
     primary @5 :Bool;
+    extensions @6 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Audit-7 additions ────────────────────────────────────────
@@ -563,12 +570,13 @@ struct DisplayDpi {
 }
 
 enum FoldState {
-    unfolded @0;
-    halfFolded @1;
-    folded @2;
-    flat @3;
-    other @4;
-    custom @5;
+    unknown @0;       # Backend could not determine
+    unfolded @1;
+    halfFolded @2;
+    folded @3;
+    flat @4;
+    other @5;
+    custom @6;
 }
 
 struct FoldPosition {
@@ -578,19 +586,21 @@ struct FoldPosition {
 }
 
 enum FoldDirection {
-    horizontal @0;
-    vertical @1;
-    other @2;
-    custom @3;
+    unknown @0;       # Backend could not determine
+    horizontal @1;
+    vertical @2;
+    other @3;
+    custom @4;
 }
 
 enum AdaptiveRefreshPolicy {
-    fixed @0;
-    adaptive @1;
-    alwaysLowLatency @2;
-    powerSaver @3;
-    other @4;
-    custom @5;
+    unknown @0;       # Backend could not determine
+    fixed @1;
+    adaptive @2;
+    alwaysLowLatency @3;
+    powerSaver @4;
+    other @5;
+    custom @6;
 }
 
 struct DisplayIccProfile {
@@ -609,19 +619,21 @@ struct ColorManagementConfig {
 }
 
 enum RenderingIntent {
-    perceptual @0;
-    relativeColorimetric @1;
-    saturation @2;
-    absoluteColorimetric @3;
-    other @4;
-    custom @5;
+    unknown @0;       # Backend could not determine
+    perceptual @1;
+    relativeColorimetric @2;
+    saturation @3;
+    absoluteColorimetric @4;
+    other @5;
+    custom @6;
 }
 
 enum GamutMapping {
-    clip @0;
-    compress @1;
-    other @2;
-    custom @3;
+    unknown @0;       # Backend could not determine
+    clip @1;
+    compress @2;
+    other @3;
+    custom @4;
 }
 
 struct StylusDisplayEvent {
@@ -666,6 +678,7 @@ struct KioskConfig {
     allowedApps @1 :List(T.AppId);
     unlockGesture @2 :Text;
     unlockTimeout @3 :T.Duration;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 struct DisplayTilingConfig {
@@ -675,11 +688,12 @@ struct DisplayTilingConfig {
 }
 
 enum TilingMode {
-    span @0;
-    mirror @1;
-    independent @2;
-    other @3;
-    custom @4;
+    unknown @0;       # Backend could not determine
+    span @1;
+    mirror @2;
+    independent @3;
+    other @4;
+    custom @5;
 }
 
 struct DisplayPowerBudget {
@@ -719,11 +733,13 @@ struct NightLightSchedule {
     customStart @1 :Text;
     customEnd @2 :Text;
     location @3 :T.Vec2;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 enum NightLightMode {
-    sunsetSunrise @0;
-    custom @1;
+    unknown @0;       # Backend could not determine
+    sunsetSunrise @1;
+    custom @2;
 }
 
 struct HdrCapabilities {
@@ -731,6 +747,7 @@ struct HdrCapabilities {
     maxCllRange @1 :T.Vec2;
     fallRange @2 :T.Vec2;
     dolbyVisionProfiles @3 :List(Text);
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 struct DisplayFilter {
@@ -759,6 +776,7 @@ struct DisplayRecommendation {
     setting @0 :Text;
     reason @1 :Text;
     confidence @2 :Float32;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 struct NightLightGeoConfig {
@@ -795,15 +813,17 @@ struct WirelessDisplay {
     model @6 :Text;
     # MAC address (for reconnection).
     macAddress @7 :Text;
+    extensions @8 :T.StringMap; # open; backend-declared keys
 }
 
 enum WirelessDisplayProtocol {
-    miracast @0;
-    airplay @1;
-    chromecast @2;
-    dlna @3;
-    other @4;
-    custom @5;
+    unknown @0;       # Backend could not determine
+    miracast @1;
+    airplay @2;
+    chromecast @3;
+    dlna @4;
+    other @5;
+    custom @6;
 }
 
 # ── Content Streaming Config ───────────────────────────────────────────
@@ -822,6 +842,7 @@ struct ContentStreamingConfig {
     height @6 :UInt32;
     # Frame rate.
     frameRate @7 :Float32;
+    extensions @8 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Display User Session ───────────────────────────────────────────────
@@ -855,15 +876,17 @@ struct GestureZone {
     gestures @6 :List(GestureType);
     # Whether this zone is active.
     active @7 :Bool;
+    extensions @8 :T.StringMap; # open; backend-declared keys
 }
 
 enum GestureType {
-    swipeFromEdge @0;
-    doubleTap @1;
-    longPress @2;
-    pinch @3;
-    rotate @4;
-    custom @5;
+    unknown @0;       # Backend could not determine
+    swipeFromEdge @1;
+    doubleTap @2;
+    longPress @3;
+    pinch @4;
+    rotate @5;
+    custom @6;
 }
 
 # ── Color Accuracy Test ────────────────────────────────────────────────
@@ -935,14 +958,15 @@ struct ModeSpec {
     flags @5 :UInt32;
     # Driver's reported preferred mode.
     preferred @6 :Bool;
+    extensions @7 :T.StringMap; # open; backend-declared keys
 }
 
 # Driver-defined status; lives in display.capnp to keep
 # connection events structured.
 enum ConnectionStatus {
-    connected @0;
-    disconnected @1;
-    unknown @2;
+    unknown @0;
+    connected @1;
+    disconnected @2;
     error @3;
     custom @4;
 }

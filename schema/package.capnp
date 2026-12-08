@@ -254,6 +254,7 @@ struct PackageFilter {
     source @3 :Text;
     # Restrict to a bundle shape (open, from manifest.capnp).
     shape @4 :Text;
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Package Info ──────────────────────────────────────────────
@@ -272,6 +273,7 @@ struct PackageInfo {
     size @4 :UInt64;
     # Source repository or distribution name (open token).
     source @5 :Text;
+    extensions @6 :T.StringMap; # open; backend-declared keys
 }
 
 struct PackageDetailInfo {
@@ -295,14 +297,14 @@ struct InstallOptions {
 }
 
 enum PackageStatus {
-    notInstalled @0;
-    installed @1;
-    updating @2;
-    removing @3;
-    corrupted @4;
-    # Quarantine state for suspicious packages.
-    quarantined @5;
-    custom @6;
+    unknown @0;       # Backend could not determine
+    notInstalled @1;
+    installed @2;
+    updating @3;
+    removing @4;
+    corrupted @5;
+    quarantined @6;
+    custom @7;
 }
 
 # ── Dependency graph ─────────────────────────────────────────
@@ -323,6 +325,7 @@ struct DependencyNode {
     packageId @0 :T.PackageId;
     version @1 :T.Version;
     name @2 :Text;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 struct DependencyEdge {
@@ -343,18 +346,16 @@ struct DependencyConflict {
     requiredBy2 @3 :PackageDependency;
     # Conflict type.
     conflictType @4 :DependencyConflictType;
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 enum DependencyConflictType {
-    # Version mismatch between required versions.
-    versionMismatch @0;
-    # Circular dependency detected.
-    circular @1;
-    # Dependency not found.
-    missing @2;
-    # Platform incompatibility.
-    platform @3;
-    custom @4;
+    unknown @0;       # Backend could not determine
+    versionMismatch @1;
+    circular @2;
+    missing @3;
+    platform @4;
+    custom @5;
 }
 
 # ── Snapshots ─────────────────────────────────────────────────
@@ -366,6 +367,7 @@ struct PackageSnapshot {
     packages @2 :List(PackageSnapshotEntry);
     # When the snapshot was created.
     createdAt @3 :T.Timestamp;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 struct PackageSnapshotEntry {
@@ -428,13 +430,14 @@ struct UpdateDownloadProgress {
 }
 
 enum UpdateDownloadStatus {
-    pending @0;
-    downloading @1;
-    paused @2;
-    completed @3;
-    failed @4;
-    cancelled @5;
-    custom @6;
+    unknown @0;       # Backend could not determine
+    pending @1;
+    downloading @2;
+    paused @3;
+    completed @4;
+    failed @5;
+    cancelled @6;
+    custom @7;
 }
 
 # Observable STATE, not the algorithm that produced it: every backend must
@@ -453,26 +456,19 @@ struct UpdateLifecycleState {
     lastTransition @5 :T.Timestamp;
     # Error if the phase is failed.
     error @6 :T.Error;
+    extensions @7 :T.StringMap; # open; backend-declared keys
 }
 
 enum UpdatePhase {
-    # Checking for available updates.
-    checking @0;
-    # Update available, waiting for user confirmation.
-    available @1;
-    # Downloading the update.
-    downloading @2;
-    # Verifying package integrity.
-    verifying @3;
-    # Installing the update.
-    installing @4;
-    # Update complete, pending restart.
-    pendingRestart @5;
-    # Update failed; rolled back.
-    rolledBack @6;
-    # Update completed successfully.
-    completed @7;
-    # Update cancelled by user.
-    cancelled @8;
-    custom @9;
+    unknown @0;       # Backend could not determine
+    checking @1;
+    available @2;
+    downloading @3;
+    verifying @4;
+    installing @5;
+    pendingRestart @6;
+    rolledBack @7;
+    completed @8;
+    cancelled @9;
+    custom @10;
 }

@@ -117,6 +117,7 @@ struct ScheduledTask {
     resourceRequirements @21 :ResourceRequirements;
     # What happens when the job overruns its interval.
     overlapPolicy @22 :OverlapPolicy;
+    extensions @23 :T.StringMap; # open; backend-declared keys
 }
 
 # The job lifecycle. Named `TaskState` because kernel.capnp's `TaskState`
@@ -204,6 +205,7 @@ struct EventTrigger {
     debounce @1 :T.Duration;
     # Optional conditions the event must satisfy.
     conditions @2 :TriggerConditions;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 struct TriggerConditions {
@@ -284,6 +286,7 @@ struct TaskFailure {
     taskId @0 :T.TaskId;
     error @1 :T.Error;
     at @2 :T.MonotonicTimestamp;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 struct TaskDeadlineEvent {
@@ -297,6 +300,7 @@ struct TaskThrottleEvent {
     # Open reason token.
     reason @1 :Text;
     queueTime @2 :T.Duration;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 struct SchedulerEvent {

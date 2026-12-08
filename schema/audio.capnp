@@ -311,6 +311,7 @@ struct AudioState {
     activePreset @10 :Text;
     # Audit-7: global duck policy in effect.
     globalDuck @11 :GlobalDuckPolicy;
+    extensions @12 :T.StringMap; # open; backend-declared keys
 }
 
 struct AudioDevice {
@@ -323,7 +324,7 @@ struct AudioDevice {
     card @6 :Text;
     profile @7 :Text;
     capabilities @8 :List(Text);
-    sampleRates @9 :List(UInt32);
+    sampleRates @9 :T.DataHandle;
     channelLayouts @10 :List(Text);
     builtinMic @11 :Bool;
     isEchoCanceller @12 :Bool;
@@ -339,13 +340,15 @@ struct AudioDevice {
     pluggedIn @18 :Bool;
     # Audit-7: supported audio effects on this device.
     supportedEffects @19 :List(Text);
+    extensions @20 :T.StringMap; # open; backend-declared keys
 }
 
 enum AudioDeviceType {
-    sink @0;
-    source @1;
-    server @2;
-    custom @3;
+    unknown @0;       # Backend could not determine
+    sink @1;
+    source @2;
+    server @3;
+    custom @4;
 }
 
 struct AudioStream {
@@ -377,16 +380,18 @@ struct AudioStream {
     recording @19 :Bool;
     # Current metering level (0.0 - 1.0).
     meterLevel @20 :Float32;
+    extensions @21 :T.StringMap; # open; backend-declared keys
 }
 
 enum AudioStreamType {
-    output @0;
-    input @1;
-    effect @2;
-    monitor @3;
-    communication @4;
-    accessibility @5;
-    custom @6;
+    unknown @0;       # Backend could not determine
+    output @1;
+    input @2;
+    effect @3;
+    monitor @4;
+    communication @5;
+    accessibility @6;
+    custom @7;
 }
 
 # What the stream is FOR. Not a set of stream *flags*: `duckable`
@@ -396,18 +401,19 @@ enum AudioStreamType {
 # else, and two authorities that can disagree is the failure
 # DESIGN_PRINCIPLES.md:394 exists to prevent.
 enum StreamRole {
-    media @0;
-    music @1;
-    movie @2;
-    game @3;
-    voiceCall @4;
-    navigation @5;
-    notification @6;
-    alarm @7;
-    ringtone @8;
-    accessibility @9;
-    system @10;
-    custom @11;
+    unknown @0;       # Backend could not determine
+    media @1;
+    music @2;
+    movie @3;
+    game @4;
+    voiceCall @5;
+    navigation @6;
+    notification @7;
+    alarm @8;
+    ringtone @9;
+    accessibility @10;
+    system @11;
+    custom @12;
 }
 
 # ── Sample format ──────────────────────────────────────────────────────
@@ -423,6 +429,7 @@ struct AudioFormat {
     sampleFormat @0 :T.AudioSampleFormat;
     channelLayout @1 :ChannelLayout;
     bitRate @2 :UInt32;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 struct FocusRequest {
@@ -435,6 +442,7 @@ struct FocusRequest {
     persistent @5 :Bool = false;
     # Application id requesting focus.
     appId @6 :T.AppId;
+    extensions @7 :T.StringMap; # open; backend-declared keys
 }
 
 struct AudioFocusEvent {
@@ -461,6 +469,7 @@ struct FocusLoss {
     reason @1 :Text;
     suggestedRetry @2 :T.Duration;
     losingAppId @3 :T.AppId;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 struct DuckRequest {
@@ -492,18 +501,20 @@ struct SpatialProfile {
     rolloff @4 :Float32;
     # Channel strategy.
     mode @5 :ChannelMode;
+    extensions @6 :T.StringMap; # open; backend-declared keys
 }
 
 enum ChannelMode {
-    automatic @0;
-    forced @1;
-    mono @2;
-    stereo @3;
-    binaural @4;
-    surround51 @5;   # was: surround_5_1
-    surround71 @6;   # was: surround_7_1
-    ambisonic @7;
-    custom @8;
+    unknown @0;       # Backend could not determine
+    automatic @1;
+    forced @2;
+    mono @3;
+    stereo @4;
+    binaural @5;
+    surround51 @6;   # was: surround_5_1
+    surround71 @7;   # was: surround_7_1
+    ambisonic @8;
+    custom @9;
 }
 
 struct RecordingPolicy {
@@ -532,25 +543,27 @@ struct AudioEffect {
     streamId @5 :T.AudioStreamId;
     # Processing order (lower = earlier in chain).
     order @6 :UInt32;
+    extensions @7 :T.StringMap; # open; backend-declared keys
 }
 
 enum AudioEffectType {
-    equalizer @0;
-    bassBoost @1;
-    virtualizer @2;
-    reverb @3;
-    chamberReverb @4;
-    largeRoomReverb @5;
-    compressor @6;
-    limiter @7;
-    noiseSuppressor @8;
-    agc @9;
-    loudnessEnhancer @10;
-    downmix @11;
-    volumeShaper @12;
-    crossover @13;
-    delay @14;
-    custom @15;
+    unknown @0;       # Backend could not determine
+    equalizer @1;
+    bassBoost @2;
+    virtualizer @3;
+    reverb @4;
+    chamberReverb @5;
+    largeRoomReverb @6;
+    compressor @7;
+    limiter @8;
+    noiseSuppressor @9;
+    agc @10;
+    loudnessEnhancer @11;
+    downmix @12;
+    volumeShaper @13;
+    crossover @14;
+    delay @15;
+    custom @16;
 }
 
 struct EffectParameter {
@@ -560,6 +573,7 @@ struct EffectParameter {
     minValue @2 :Float32;
     # Maximum value (for UI sliders).
     maxValue @3 :Float32;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 struct EffectParameterValue {
@@ -591,20 +605,22 @@ struct AudioPreset {
     spatialProfile @6 :SpatialProfile;
     # Category for UI grouping.
     category @7 :PresetCategory;
+    extensions @8 :T.StringMap; # open; backend-declared keys
 }
 
 enum PresetCategory {
-    flat @0;
-    bassBoost @1;
-    vocal @2;
-    cinematic @3;
-    gaming @4;
-    podcast @5;
-    classical @6;
-    electronic @7;
-    jazz @8;
-    rock @9;
-    custom @10;
+    unknown @0;       # Backend could not determine
+    flat @1;
+    bassBoost @2;
+    vocal @3;
+    cinematic @4;
+    gaming @5;
+    podcast @6;
+    classical @7;
+    electronic @8;
+    jazz @9;
+    rock @10;
+    custom @11;
 }
 
 # ── Global Duck Policy ────────────────────────────────────────────────
@@ -643,9 +659,10 @@ struct AudioMetering {
     # Number of channels being metered.
     channelCount @3 :UInt32;
     # Per-channel peak levels.
-    channelPeaks @4 :List(Float32);
+    channelPeaks @4 :T.DataHandle;
     # Timestamp of this metering snapshot.
     sampledAt @5 :T.Timestamp;
+    extensions @6 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Codec ─────────────────────────────────────────────────────────────
@@ -672,13 +689,14 @@ struct AudioCodec {
     id @0 :T.CodecId;
     # Open media type — e.g. "audio/opus", "audio/mp4", "audio/x-dsd".
     family @1 :T.MimeType;
-    supportedSampleRates @2 :List(UInt32);
-    supportedBitRates @3 :List(UInt32);
+    supportedSampleRates @2 :T.DataHandle;
+    supportedBitRates @3 :T.DataHandle;
     supportedChannels @4 :UInt32;
     hw @5 :Bool;
     lowLatency @6 :Bool;
     # Open container media types — e.g. "audio/ogg", "video/mp4".
     supportedContainers @7 :List(T.MimeType);
+    extensions @8 :T.StringMap; # open; backend-declared keys
 }
 
 struct AudioRoute {
@@ -688,6 +706,7 @@ struct AudioRoute {
     kickExisting @3 :Bool = false;
     # Whether routing should persist across restarts.
     persistent @4 :Bool;
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 struct DuckPolicy {
@@ -700,10 +719,11 @@ struct DuckPolicy {
 }
 
 enum DuckCancel {
-    pauseAndResume @0;
-    stop @1;
-    continue @2;
-    custom @3;
+    unknown @0;       # Backend could not determine
+    pauseAndResume @1;
+    stop @2;
+    continue @3;
+    custom @4;
 }
 
 # -- Codec Negotiation Result --
@@ -733,6 +753,7 @@ struct AudioSession {
     routing @3 :CrossDeviceRouting;
     createdAt @4 :T.Timestamp;
     active @5 :Bool;
+    extensions @6 :T.StringMap; # open; backend-declared keys
 }
 
 struct AudioSessionParticipant {
@@ -746,6 +767,7 @@ struct AudioSessionRequest {
     name @0 :Text;
     appId @1 :T.AppId;
     routing @2 :CrossDeviceRouting;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 struct CrossDeviceRouting {
@@ -755,10 +777,11 @@ struct CrossDeviceRouting {
 }
 
 enum LatencyMode {
-    low @0;
-    balanced @1;
-    highQuality @2;
-    custom @3;
+    unknown @0;       # Backend could not determine
+    low @1;
+    balanced @2;
+    highQuality @3;
+    custom @4;
 }
 
 # ── Audit-9: Audio Transport ────────────────────────────────────────────
@@ -788,22 +811,23 @@ enum LatencyMode {
 # arrangement, and the alternative (parsing free text) is how the
 # previous revision shipped four untyped spellings of the same fact.
 enum ChannelLayout {
-    mono @0;
-    stereo @1;
-    surround21 @2;   # was: surround2_1
-    surround40 @3;   # was: surround4_0
-    surround41 @4;   # was: surround4_1
-    surround50 @5;   # was: surround5_0
-    surround51 @6;   # was: surround5_1
-    surround70 @7;   # was: surround7_0
-    surround71 @8;   # was: surround7_1
-    octagonal @9;
-    hexagonal @10;
-    ambisonicB1 @11;
-    ambisonicB2 @12;
-    ambisonicB3 @13;
-    other @14;
-    custom @15;
+    unknown @0;       # Backend could not determine
+    mono @1;
+    stereo @2;
+    surround21 @3;   # was: surround2_1
+    surround40 @4;   # was: surround4_0
+    surround41 @5;   # was: surround4_1
+    surround50 @6;   # was: surround5_0
+    surround51 @7;   # was: surround5_1
+    surround70 @8;   # was: surround7_0
+    surround71 @9;   # was: surround7_1
+    octagonal @10;
+    hexagonal @11;
+    ambisonicB1 @12;
+    ambisonicB2 @13;
+    ambisonicB3 @14;
+    other @15;
+    custom @16;
 }
 
 # ── Audit-9: Per-Role Duck Levels ──────────────────────────────────────
@@ -832,6 +856,7 @@ struct HrtfData {
     positionCount @3 :UInt32;
     # Whether this is a personalized HRTF.
     personalized @4 :Bool;
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 # ═══════════════════════════════════════════════════════════════════════
@@ -884,9 +909,9 @@ interface AudioProvider {
 
 struct AudioProviderCaps {
     # Sample rates in Hz this provider natively supports.
-    sampleRates @0 :List(UInt32);
+    sampleRates @0 :T.DataHandle;
     # Bits per sample natively supported.
-    bitsPerSample @1 :List(UInt16);
+    bitsPerSample @1 :T.DataHandle;
     # Channel layouts supported (1.0, 2.0, 5.1, 7.1, ambisonic, ...).
     channelLayouts @2 :List(Text);
     # Latency class in microseconds (driver's worst-case).
@@ -895,15 +920,17 @@ struct AudioProviderCaps {
     duplex @4 :Bool;
     # Backend hardware class (HD-Audio, USB, Bluetooth, virtio-snd, ...).
     hardwareClasses @5 :List(Text);
+    extensions @6 :T.StringMap; # open; backend-declared keys
 }
 
 enum LatencyClass {
-    ultraLow @0;  # <5ms (pro audio)
-    low      @1;  # <20ms (gaming, music production)
-    standard @2;  # <50ms (general multimedia)
-    high     @3;  # <200ms (notifications, voice)
-    relaxed  @4;  # >200ms (background streaming)
-    custom   @5;
+    unknown @0;       # Backend could not determine
+    ultraLow @1;  # <5ms (pro audio)
+    low @2;  # <20ms (gaming, music production)
+    standard @3;  # <50ms (general multimedia)
+    high @4;  # <200ms (notifications, voice)
+    relaxed @5;  # >200ms (background streaming)
+    custom @6;
 }
 
 struct StreamConfig {
@@ -913,13 +940,15 @@ struct StreamConfig {
     latencyClass @2 :LatencyClass;
     # Suggested buffer duration in ms (driver may ignore).
     suggestedBufferMs @3 :UInt32;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 enum StreamDirection {
-    playback @0;
-    capture  @1;
-    duplex   @2;
-    custom   @3;
+    unknown @0;       # Backend could not determine
+    playback @1;
+    capture @2;
+    duplex @3;
+    custom @4;
 }
 
 interface AudioDriverStream {
@@ -965,11 +994,13 @@ struct SoundEvent {
     volume @2 :Float32;
     # Whether to respect silent/do-not-disturb mode.
     respectSilent @3 :Bool = true;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 struct SoundEventParam {
     name @0 :Text;
     value @1 :Text;
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 struct SoundEventDef {
@@ -981,19 +1012,21 @@ struct SoundEventDef {
     defaultVolume @4 :Float32;
     # Whether this event can be silenced by user.
     silencable @5 :Bool = true;
+    extensions @6 :T.StringMap; # open; backend-declared keys
 }
 
 enum SoundCategory {
-    ui @0;           # Clicks, taps, UI feedback
-    notification @1; # App notifications
-    alert @2;        # System alerts, warnings
-    alarm @3;        # Alarms, timers
-    ringtone @4;     # Incoming calls
-    media @5;        # Media playback
-    navigation @6;   # Navigation prompts
-    accessibility @7; # Accessibility alerts
-    system @8;       # System events (boot, shutdown)
-    custom @9;
+    unknown @0;       # Backend could not determine
+    ui @1;           # Clicks, taps, UI feedback
+    notification @2; # App notifications
+    alert @3;        # System alerts, warnings
+    alarm @4;        # Alarms, timers
+    ringtone @5;     # Incoming calls
+    media @6;        # Media playback
+    navigation @7;   # Navigation prompts
+    accessibility @8; # Accessibility alerts
+    system @9;       # System events (boot, shutdown)
+    custom @10;
 }
 
 # ── Audio Analysis ────────────────────────────────────────────────────
@@ -1001,9 +1034,9 @@ enum SoundCategory {
 
 struct AudioAnalysis {
     # Peak level per channel (0.0 - 1.0).
-    peakLevels @0 :List(Float32);
+    peakLevels @0 :T.DataHandle;
     # RMS level per channel (0.0 - 1.0).
-    rmsLevels @1 :List(Float32);
+    rmsLevels @1 :T.DataHandle;
     # LUFS loudness (EBU R128).
     lufs @2 :Float32;
     # Loudness range (LRA).
@@ -1020,6 +1053,7 @@ struct AudioAnalysis {
     isSilent @8 :Bool;
     # Timestamp of this analysis snapshot.
     sampledAt @9 :T.Timestamp;
+    extensions @10 :T.StringMap; # open; backend-declared keys
 }
 
 interface AnalysisSubscription {
@@ -1047,19 +1081,22 @@ struct MicAccess {
     expiresAt @5 :T.Timestamp;
     # User-visible purpose string.
     purpose @6 :Text;
+    extensions @7 :T.StringMap; # open; backend-declared keys
 }
 
 enum MicSourceType {
-    microphone @0;
-    systemAudio @1;
-    screenAudio @2;
-    ambient @3;
-    custom @4;
+    unknown @0;       # Backend could not determine
+    microphone @1;
+    systemAudio @2;
+    screenAudio @3;
+    ambient @4;
+    custom @5;
 }
 
 struct MicAccessEntry {
     appId @0 :T.AppId;
     access @1 :MicAccess;
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 # Microphone firewall policy.
@@ -1092,10 +1129,11 @@ struct MicPolicy {
 }
 
 enum MicGrantPolicy {
-    askEveryTime @0;
-    foregroundOnly @1;
-    alwaysAsk @2;
-    denyAll @3;
+    unknown @0;       # Backend could not determine
+    askEveryTime @1;
+    foregroundOnly @2;
+    alwaysAsk @3;
+    denyAll @4;
 }
 
 # ── Safety Limits ─────────────────────────────────────────────────────
@@ -1140,12 +1178,13 @@ struct LoudnessSample {
 }
 
 enum SafetyMode {
-    off @0;          # No safety limits
-    advisory @1;     # Show warnings, don't enforce
-    moderate @2;     # Reduce volume at high levels
-    strict @3;       # Enforce EU regulations
-    parental @4;     # Strict limits for children
-    custom @5;
+    unknown @0;       # Backend could not determine
+    off @1;          # No safety limits
+    advisory @2;     # Show warnings, don't enforce
+    moderate @3;     # Reduce volume at high levels
+    strict @4;       # Enforce EU regulations
+    parental @5;     # Strict limits for children
+    custom @6;
 }
 
 # ── Audio Routing Intelligence ────────────────────────────────────────
@@ -1160,6 +1199,7 @@ struct RoutingContext {
     connectedDevices @2 :List(T.AudioDeviceId);
     # User preferences.
     preferences @3 :RoutingPreferences;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 struct RoutingPreferences {
@@ -1183,6 +1223,7 @@ struct RoutingRule {
     priority @3 :Int32;
     # Whether rule is enabled.
     enabled @4 :Bool = true;
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 struct RoutingCondition {
@@ -1224,7 +1265,7 @@ struct AudioTransportInfo {
     # Maximum channels supported.
     maxChannels @2 :UInt32;
     # Supported sample rates.
-    sampleRates @3 :List(UInt32);
+    sampleRates @3 :T.DataHandle;
     # Typical latency range (microseconds).
     minLatencyUs @4 :UInt32;
     maxLatencyUs @5 :UInt32;
@@ -1232,6 +1273,7 @@ struct AudioTransportInfo {
     available @6 :Bool;
     # Whether transport supports duplex.
     duplex @7 :Bool;
+    extensions @8 :T.StringMap; # open; backend-declared keys
 }
 
 struct TransportPriority {
@@ -1239,6 +1281,7 @@ struct TransportPriority {
     transport @0 :Text;
     # Priority (higher = preferred).
     priority @1 :Int32;
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Device Health ─────────────────────────────────────────────────────
@@ -1263,11 +1306,11 @@ struct DeviceHealth {
 }
 
 enum AudioHealth {
-    healthy @0;
-    degraded @1;
-    failing @2;
-    disconnected @3;
-    unknown @4;
+    unknown @0;
+    healthy @1;
+    degraded @2;
+    failing @3;
+    disconnected @4;
 }
 
 interface DeviceHealthSubscription {
@@ -1296,6 +1339,7 @@ struct DeviceError {
     message @1 :Text;
     # Whether error is recoverable.
     recoverable @2 :Bool;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Multi-Zone Audio ──────────────────────────────────────────────────
@@ -1307,6 +1351,7 @@ struct AudioZoneRequest {
     devices @1 :List(T.AudioDeviceId);
     # Spatial position of zone center.
     position @2 :SpatialPosition;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 struct AudioZone {
@@ -1317,6 +1362,7 @@ struct AudioZone {
     volume @4 :Float32;
     # Current route for this zone.
     route @5 :AudioRoute;
+    extensions @6 :T.StringMap; # open; backend-declared keys
 }
 
 # ═══════════════════════════════════════════════════════════════════════

@@ -190,6 +190,7 @@ struct ImportSuccess {
     skipped @3 :UInt32;
     failed @4 :UInt32;
     warnings @5 :List(T.Warning);
+    extensions @6 :T.StringMap; # open; backend-declared keys
 }
 
 struct ImportPartial {
@@ -200,6 +201,7 @@ struct ImportPartial {
     failed @4 :UInt32;
     errors @5 :List(ImportError);
     warnings @6 :List(T.Warning);
+    extensions @7 :T.StringMap; # open; backend-declared keys
 }
 
 struct ImportedContact {
@@ -208,6 +210,7 @@ struct ImportedContact {
     vcardUid @1 :Text;
     created @2 :Bool;
     warnings @3 :List(T.Warning);
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 struct ImportError {
@@ -215,6 +218,7 @@ struct ImportError {
     # Line number in vCard data.
     line @1 :UInt32;
     error @2 :T.Error;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 struct ExportRequest {
@@ -259,6 +263,7 @@ struct ExportSuccess {
     data @0 :T.DataHandle;
     exported @1 :UInt32;
     warnings @2 :List(T.Warning);
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 struct ExportPartial {
@@ -267,11 +272,13 @@ struct ExportPartial {
     failed @2 :UInt32;
     errors @3 :List(ExportError);
     warnings @4 :List(T.Warning);
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 struct ExportError {
     contactId @0 :T.ContactId;
     error @1 :T.Error;
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 # ─── Parse/Format ────────────────────────────────────────────
@@ -287,6 +294,7 @@ struct ParseResult {
 struct ParseSuccess {
     vcards @0 :List(VCard);
     warnings @1 :List(T.Warning);
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 struct FormatRequest {
@@ -308,6 +316,7 @@ struct FormatResult {
 struct FormatSuccess {
     data @0 :T.DataHandle;
     warnings @1 :List(T.Warning);
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 # ─── vCard Data Model ─────────────────────────────────────────
@@ -320,6 +329,7 @@ struct VCard {
     # instinct, kept: an unknown property survives a round trip instead
     # of being dropped.
     rawLines @2 :List(Text);
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 # ── VCard Value ────────────────────────────────────────────────
@@ -348,16 +358,19 @@ struct VCardProperty {
     parameters @2 :List(VCardParameter);
     # Values (multi-value properties).
     values @3 :List(VCardValue);
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 struct VCardParameter {
     name @0 :Text;
     value @1 :Text;
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 struct VCardStructuredValue {
     # Components separated by ; in vCard.
     components @0 :List(Text);
+    extensions @1 :T.StringMap; # open; backend-declared keys
 }
 
 # ─── Simplified Contact Model for vCard ──────────────────────
@@ -434,12 +447,14 @@ struct VCardName {
     additional @2 :Text;
     prefix @3 :Text;
     suffix @4 :Text;
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 struct VCardPhoto {
     data @0 :T.DataHandle;
     mediaType @1 :T.MimeType;
     uri @2 :T.Uri;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 struct VCardSound {
@@ -448,6 +463,7 @@ struct VCardSound {
     uri @2 :T.Uri;
     # Pronunciation format, as an open token (see the consts below).
     pronunciationFormat @3 :Text;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 # Address, email, telephone and IM all carry their TYPE parameters as
@@ -462,29 +478,34 @@ struct VCardAddress {
     components @2 :List(Text);
     geo @3 :T.Uri;
     tz @4 :Text;
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 struct VCardTelephone {
     types @0 :List(Text);
     preferred @1 :Bool;
     value @2 :Text;  # E.164 format recommended
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 struct VCardEmail {
     types @0 :List(Text);
     preferred @1 :Bool;
     value @2 :Text;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 struct VCardImpp {
     types @0 :List(Text);
     preferred @1 :Bool;
     uri @2 :T.Uri;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 struct VCardLanguage {
     tag @0 :T.Language;  # BCP 47 tag
     preferred @1 :Bool;
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 struct VCardGeo {
@@ -492,6 +513,7 @@ struct VCardGeo {
     lat @1 :Float64;
     lon @2 :Float64;
     altitude @3 :Float64;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 struct VCardTimezone {
@@ -502,6 +524,7 @@ struct VCardTimezone {
     offset @1 :T.Duration;
     # VTIMEZONE data, preserved verbatim for round-tripping.
     vtimezone @2 :Text;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 struct VCardOrganization {
@@ -509,6 +532,7 @@ struct VCardOrganization {
     units @1 :List(Text);
     title @2 :Text;
     role @3 :Text;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 struct VCardKey {
@@ -519,6 +543,7 @@ struct VCardKey {
     # deleted in favour of the field that already existed.
     mediaType @1 :T.MimeType;
     uri @2 :T.Uri;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 # ─── RFC 6350 Section 6.7 — Expertise, Hobby, Interest ──────
@@ -527,18 +552,21 @@ struct VCardExpertise {
     domain @0 :Text;        # e.g., "programming", "cooking"
     level @1 :Text;
     description @2 :Text;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 struct VCardHobby {
     domain @0 :Text;
     level @1 :Text;
     description @2 :Text;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 struct VCardInterest {
     domain @0 :Text;
     level @1 :Text;
     description @2 :Text;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 # ─── RFC 6350 Section 6.8 — XML Property ────────────────────
@@ -562,6 +590,7 @@ struct VCardPropertyInfo {
     cardinality @3 :Cardinality;
     valueType @4 :ValueType;
     parameters @5 :List(Text);
+    extensions @6 :T.StringMap; # open; backend-declared keys
 }
 
 enum Cardinality {
@@ -589,6 +618,7 @@ struct VCardSyncResult {
     deleted @2 :List(T.ContactId);
     hasMore @3 :Bool;
     conflicts @4 :List(VCardSyncConflict);
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 struct VCardSyncConflict {
@@ -597,6 +627,7 @@ struct VCardSyncConflict {
     localVersion @2 :VCard;
     remoteVersion @3 :VCard;
     detectedAt @4 :T.Timestamp;
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 # ══════════════════════════════════════════════════════════════════════

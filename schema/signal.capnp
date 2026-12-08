@@ -102,6 +102,7 @@ struct SignalEvent {
     threadId @6 :T.ThreadId;
     # Group the signal was addressed to (zero = none).
     groupId @7 :T.GroupId;
+    extensions @8 :T.StringMap; # open; backend-declared keys
 }
 
 enum SignalDeliveryResult {
@@ -141,6 +142,7 @@ struct SignalInfo {
     canBlock @2 :Bool;
     canCatch @3 :Bool;
     description @4 :Text;
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 enum SignalAction {

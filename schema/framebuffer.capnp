@@ -85,6 +85,7 @@ struct Framebuffer {
 
     # Whether this framebuffer is currently active (vs detached/allocated).
     active @12 :Bool;
+    extensions @13 :T.StringMap; # open; backend-declared keys
 }
 
 struct ColorEntry {
@@ -101,11 +102,13 @@ struct CursorPlane {
     hotspotX @2 :UInt32;
     hotspotY @3 :UInt32;
     pixelRegion @4 :SharedMemoryRegion;
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 struct KeyValue {
     key @0 :Text;
     value @1 :Text;
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 struct Plane {
@@ -137,15 +140,12 @@ struct Plane {
 }
 
 enum AlphaMode {
-    # Pixel alpha is ignored, plane is fully opaque.
-    opaque @0;
-    # Pixel alpha determines blending per-pixel.
-    blend @1;
-    # Constant alpha (Plane.alpha) determines plane-wide blending.
-    constant @2;
-    # Source-over compositing with constant alpha.
-    premultiplied @3;
-    custom @4;
+    unknown @0;       # Backend could not determine
+    opaque @1;
+    blend @2;
+    constant @3;
+    premultiplied @4;
+    custom @5;
 }
 
 struct Crtc {
@@ -195,13 +195,14 @@ struct FramebufferDisplayMode {
 }
 
 enum DisplayFlag {
-    hSyncPositivePolarity @0;
-    vSyncPositivePolarity @1;
-    interlaced @2;
-    doublescan @3;
-    interlacedHalvedVBlank @4;
-    layered @5;
-    custom @6;
+    unknown @0;       # Backend could not determine
+    hSyncPositivePolarity @1;
+    vSyncPositivePolarity @2;
+    interlaced @3;
+    doublescan @4;
+    interlacedHalvedVBlank @5;
+    layered @6;
+    custom @7;
 }
 
 # Capabilities on a framebuffer device.
@@ -243,6 +244,7 @@ struct AtomicTestResult {
     accepted @0 :Bool;
     # Rejected CRTCs/FBs/planes, with reason.
     rejections @1 :List(AtomicRejection);
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 # Why one entry was rejected. The previous shape carried THREE references
@@ -253,6 +255,7 @@ struct AtomicTestResult {
 struct AtomicRejection {
     typedId @0 :AtomicTargetId;
     reason @1 :T.Error;
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 # What to stage. This is the input the atomic methods never had: the
@@ -294,12 +297,13 @@ struct AtomicTargetId {
 }
 
 enum AtomicTargetKind {
-    crtc @0;
-    plane @1;
-    framebuffer @2;
-    mode @3;
-    format @4;
-    custom @5;
+    unknown @0;       # Backend could not determine
+    crtc @1;
+    plane @2;
+    framebuffer @3;
+    mode @4;
+    format @5;
+    custom @6;
 }
 
 # Framebuffer service interfaces.
@@ -400,7 +404,8 @@ interface FramebufferSubscription {
 # every enum had a forward-compat variant while this union had none.
 struct UnknownFramebufferEvent {
     typeId @0 :UInt64;
-    payload @1 :Data;
+    payload @1 :T.DataHandle;
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 struct FramebufferEvent {
@@ -432,25 +437,27 @@ struct HdrInfo {
 }
 
 enum EotfTransfer {
-    srgb @0;
-    pq @1;
-    hlg @2;
-    linear @3;
-    gamma22 @4;
-    gamma26 @5;
-    other @6;
-    custom @7;
+    unknown @0;       # Backend could not determine
+    srgb @1;
+    pq @2;
+    hlg @3;
+    linear @4;
+    gamma22 @5;
+    gamma26 @6;
+    other @7;
+    custom @8;
 }
 
 enum FramebufferColorSpace {
-    srgb @0;
-    displayP3 @1;
-    dciP3 @2;
-    rec2020 @3;
-    aces @4;
-    adobeRgb @5;
-    other @6;
-    custom @7;
+    unknown @0;       # Backend could not determine
+    srgb @1;
+    displayP3 @2;
+    dciP3 @3;
+    rec2020 @4;
+    aces @5;
+    adobeRgb @6;
+    other @7;
+    custom @8;
 }
 
 # ── Scanout Synchronization (audit-7 false positive: display_sync.capnp belongs here) ──
@@ -475,12 +482,13 @@ struct SyncInfo {
 # ── Virtual Framebuffer (audit-7 false positive: virtual_framebuffer.capnp belongs here) ──
 
 enum FramebufferKind {
-    physical @0;
-    virtual @1;
-    gpu @2;
-    network @3;
-    other @4;
-    custom @5;
+    unknown @0;       # Backend could not determine
+    physical @1;
+    virtual @2;
+    gpu @3;
+    network @4;
+    other @5;
+    custom @6;
 }
 
 struct VirtualFramebufferInfo {
@@ -490,6 +498,7 @@ struct VirtualFramebufferInfo {
     maxFps @3 :UInt32;
     compression @4 :Bool;
     encryption @5 :Bool;
+    extensions @6 :T.StringMap; # open; backend-declared keys
 }
 
 # ── GPU Passthrough (audit-7 false positive: gpu_passthrough.capnp belongs here) ──
@@ -508,11 +517,12 @@ struct GpuPassthroughInfo {
 }
 
 enum PassthroughMode {
-    full @0;
-    mediated @1;
-    virtual @2;
-    other @3;
-    custom @4;
+    unknown @0;       # Backend could not determine
+    full @1;
+    mediated @2;
+    virtual @3;
+    other @4;
+    custom @5;
 }
 
 # ── Sub-pixel Layout (audit-7) ──
@@ -534,6 +544,7 @@ struct AntiAliasingInfo {
     filter @2 :Text;
     antialias @3 :Bool;
     lcdFilter @4 :Bool;
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Multi-plane Blending (audit-7) ──
@@ -574,15 +585,17 @@ struct ColorManagement {
     lut @1 :T.DataHandle;
     gamut @2 :FramebufferColorSpace;
     intent @3 :ColorManagementIntent;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 enum ColorManagementIntent {
-    perceptual @0;
-    relativeColorimetric @1;
-    saturation @2;
-    absoluteColorimetric @3;
-    other @4;
-    custom @5;
+    unknown @0;       # Backend could not determine
+    perceptual @1;
+    relativeColorimetric @2;
+    saturation @3;
+    absoluteColorimetric @4;
+    other @5;
+    custom @6;
 }
 
 # ── Frame Timing and Latency (audit-8 What's Still Missing) ──
@@ -611,20 +624,22 @@ struct DisplayNode {
 
 # ── Display Power Management (audit-8 What's Still Missing) ──
 enum DpmsState {
-    on @0;
-    standby @1;
-    suspend @2;
-    off @3;
-    custom @4;
+    unknown @0;       # Backend could not determine
+    on @1;
+    standby @2;
+    suspend @3;
+    off @4;
+    custom @5;
 }
 
 # ── Display Rotation (audit-8 What's Still Missing) ──
 enum DisplayRotation {
-    rotation0 @0;
-    rotation90 @1;
-    rotation180 @2;
-    rotation270 @3;
-    custom @4;
+    unknown @0;       # Backend could not determine
+    rotation0 @1;
+    rotation90 @2;
+    rotation180 @3;
+    rotation270 @4;
+    custom @5;
 }
 
 # ── Display Scaling (audit-8 What's Still Missing) ──
@@ -637,12 +652,13 @@ struct DisplayScaling {
 # ── HDR10+ Dynamic Metadata (audit-9 What's Still Missing) ──
 struct Hdr10PlusMetadata {
     sceneId @0 :UInt32;
-    maxscl @1 :List(UInt32);
+    maxscl @1 :T.DataHandle;
     distributionMaxrgbPercentile @2 :List(HdrPercentile);
     kneePointX @3 :UInt16;
     kneePointY @4 :UInt16;
-    bezierCurveAnchor @5 :List(UInt16);
+    bezierCurveAnchor @5 :T.DataHandle;
     toneMappingFlag @6 :Bool;
+    extensions @7 :T.StringMap; # open; backend-declared keys
 }
 
 struct HdrPercentile {

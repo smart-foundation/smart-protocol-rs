@@ -186,19 +186,11 @@ struct CommandPresentation {
 # Why a command is not available. An enum, not a string, so a client can
 # branch on it and so "we do not know" is a distinguishable state.
 enum AvailabilityReason {
-    # The command is available.
-    available @0;
-    # The caller lacks the capability the routing service requires.
-    capabilityDenied @1;
-    # A required backing service is not registered or not healthy. `detail`
-    # names it.
-    serviceUnavailable @2;
-    # The command exists only on this platform or architecture.
-    unsupportedPlatform @3;
-    # The registry has no answer — explicitly distinct from every other case,
-    # so a gap is visible rather than disguised as one of the above.
-    unknown @4;
-    # Held back deliberately by configuration.
+    unknown @0;
+    available @1;
+    capabilityDenied @2;
+    serviceUnavailable @3;
+    unsupportedPlatform @4;
     disabledByPolicy @5;
     custom @6;
 }
@@ -279,10 +271,11 @@ struct CommandWorkspace {
 # How environment variables are handled. `inherit` is the zero member: an
 # absent field must not silently REPLACE the caller's environment.
 enum EnvironmentMode {
-    inherit @0;
-    replace @1;
-    merge @2;
-    clean @3;
+    unknown @0;       # Backend could not determine
+    inherit @1;
+    replace @2;
+    merge @3;
+    clean @4;
 }
 
 # A step in a command pipeline.
@@ -293,6 +286,7 @@ struct CommandPipelineStep {
     args @1 :List(Text);
     # How stdout connects to the next step's stdin.
     pipeMode @2 :PipeMode;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 # `redirect` and `append` were deleted: they named a redirection target that
@@ -315,6 +309,7 @@ struct CommandResult {
     errorOutput @2 :T.DataHandle;
     # Wall-clock duration of command execution.
     duration @3 :T.Duration;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 struct CommandHistoryEntry {
@@ -322,6 +317,7 @@ struct CommandHistoryEntry {
     timestamp @1 :T.Timestamp;
     exitStatus @2 :T.ExitStatus;
     duration @3 :T.Duration;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Command metadata ──────────────────────────────────────────
@@ -340,6 +336,7 @@ struct CommandInfo {
     description @1 :Text;
     args @2 :List(CommandArg);
     options @3 :List(CommandOption);
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 struct CommandArg {
@@ -347,6 +344,7 @@ struct CommandArg {
     description @1 :Text;
     required @2 :Bool;
     variadic @3 :Bool;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 struct CommandOption {
@@ -355,6 +353,7 @@ struct CommandOption {
     description @2 :Text;
     value @3 :Text;
     typedValue @4 :TypedOptionValue;
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 struct TypedOptionValue {
@@ -377,6 +376,7 @@ struct CommandAlias {
     target @1 :Text;
     # Human-readable description.
     description @2 :Text;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Streaming output ──────────────────────────────────────────
@@ -400,6 +400,7 @@ struct OutputChunk {
     finished @2 :Bool;
     # Exit status (only present when finished = true).
     exitStatus @3 :T.ExitStatus;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Jobs ──────────────────────────────────────────────────────
@@ -470,6 +471,7 @@ struct InteractiveKey {
     ctrl @1 :Bool;
     alt @2 :Bool;
     shift @3 :Bool;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 struct InteractivePrompt {
@@ -481,6 +483,7 @@ struct InteractivePrompt {
     inputType @1 :Text;
     # Whether input is required (false = optional).
     required @2 :Bool;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 # ══════════════════════════════════════════════════════════════════════

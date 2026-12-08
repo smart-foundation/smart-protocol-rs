@@ -191,10 +191,11 @@ struct SecretChange {
 }
 
 enum SecretChangeType {
-    created @0;
-    updated @1;
-    deleted @2;
-    custom  @3;
+    unknown @0;       # Backend could not determine
+    created @1;
+    updated @2;
+    deleted @3;
+    custom @4;
 }
 
 # ── Audit-8: Secret Version ───────────────────────────────────────────
@@ -244,6 +245,7 @@ struct SecretOverlay {
     # secret value typed as Text was copied into the message, greppable,
     # and trivially captured by any debug path that dumps a map.
     overrides @3 :List(SecretOverride);
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 struct SecretOverride {
@@ -283,6 +285,7 @@ struct HsmBacking {
     keyId @2 :Text;
     # Algorithm, as an open token shared with crypto.capnp.
     algorithm @3 :Text;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Audit-8: Secret Injection ─────────────────────────────────────────
@@ -293,6 +296,7 @@ struct SecretInjection {
     method @1 :Text;
     # Target path (for file injection) or env var name.
     path @2 :Text;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Audit-9: Secret Template ───────────────────────────────────────────
@@ -302,6 +306,7 @@ struct SecretTemplate {
     description @2 :Text;
     fields @3 :List(SecretTemplateField);
     defaults @4 :SecretGenerateRequest;
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 struct SecretTemplateField {
@@ -314,6 +319,7 @@ struct SecretTemplateField {
     # than a bare Text whose dialect every backend guesses.
     validationPattern @4 :T.Regex;
     sensitive @5 :Bool;
+    extensions @6 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Audit-9: Secret Generation Request ─────────────────────────────────

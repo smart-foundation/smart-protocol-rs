@@ -166,23 +166,24 @@ struct FrameRate {
 # ── Pixel Formats ────────────────────────────────────────────
 
 enum PixelFormat {
-    argb8888      @0;
-    xrgb8888      @1;
-    abgr8888      @2;
-    xbgr8888      @3;
-    rgba8888      @4;
-    rgbx8888      @5;
-    rgb888        @6;
-    bgr888        @7;
-    argb2101010   @8;
-    xrgb2101010   @9;
-    abgr16161616f @10;
-    yuyv          @11;
-    nv12          @12;
-    yuv420        @13;
-    gray8         @14;
-    gray16        @15;
-    custom        @16;
+    unknown @0;       # Backend could not determine
+    argb8888 @1;
+    xrgb8888 @2;
+    abgr8888 @3;
+    xbgr8888 @4;
+    rgba8888 @5;
+    rgbx8888 @6;
+    rgb888 @7;
+    bgr888 @8;
+    argb2101010 @9;
+    xrgb2101010 @10;
+    abgr16161616f @11;
+    yuyv @12;
+    nv12 @13;
+    yuv420 @14;
+    gray8 @15;
+    gray16 @16;
+    custom @17;
 }
 
 # ── Maps ──────────────────────────────────────────────────────
@@ -210,9 +211,10 @@ struct StringDataMapEntry {
 # ── Memory Permissions ───────────────────────────────────────
 
 enum MemoryPerms {
-    read @0;
-    write @1;
-    execute @2;
+    unknown @0;       # Backend could not determine
+    read @1;
+    write @2;
+    execute @3;
 }
 
 # ── Modifier State ───────────────────────────────────────────
@@ -379,17 +381,18 @@ struct Pagination {
 # ── Log Levels ──────────────────────────────────────────────
 
 enum LogLevel {
-    trace @0;
-    debug @1;
-    info @2;
-    warn @3;
-    error @4;
-    fatal @5;
-    silent @6;
-    crash @7;
-    security @8;
-    audit @9;
-    custom @10;
+    unknown @0;       # Backend could not determine
+    trace @1;
+    debug @2;
+    info @3;
+    warn @4;
+    error @5;
+    fatal @6;
+    silent @7;
+    crash @8;
+    security @9;
+    audit @10;
+    custom @11;
 }
 
 # ── Resource Usage ──────────────────────────────────────────
@@ -455,28 +458,30 @@ enum SurfaceTransform {
 # Matches matrix-mimo compositor.capnp BufferTransform.
 
 enum BufferTransform {
-    normal           @0;
-    rotate90         @1;
-    rotate180        @2;
-    rotate270        @3;
-    flipped          @4;
-    flippedRotate90  @5;
-    flippedRotate180 @6;
-    flippedRotate270 @7;
+    unknown @0;       # Backend could not determine
+    normal @1;
+    rotate90 @2;
+    rotate180 @3;
+    rotate270 @4;
+    flipped @5;
+    flippedRotate90 @6;
+    flippedRotate180 @7;
+    flippedRotate270 @8;
 }
 
 # ── Window Layer ─────────────────────────────────────────────
 # Matches matrix-mimo windowmanager.capnp WindowLayer.
 
 enum WindowLayer {
-    desktop      @0;
-    below        @1;
-    normal       @2;
-    above        @3;
-    dock         @4;
-    overlay      @5;
-    notification @6;
-    system       @7;
+    unknown @0;       # Backend could not determine
+    desktop @1;
+    below @2;
+    normal @3;
+    above @4;
+    dock @5;
+    overlay @6;
+    notification @7;
+    system @8;
 }
 
 # ── Touch Gestures ───────────────────────────────────────────
@@ -639,21 +644,19 @@ struct Current { amperes @0 :Float32; }
 # Used by process.capnp and signal.capnp (when implemented).
 
 enum SignalKind {
-    terminate @0;
-    interrupt @1;
-    kill @2;
-    hangUp @3;
-    userDefined1 @4;
-    userDefined2 @5;
-    userDefined3 @6;
-    userDefined4 @7;
-    custom @8;
-    # Process lifecycle signals — cross-platform equivalents of POSIX
-    # SIGCHLD, SIGSTOP, SIGCONT. Added in Batch 10 (Audit-4) to
-    # eliminate local SignalKind duplication in kernel.capnp.
-    child @9;
-    stop @10;
-    continue @11;
+    unknown @0;       # Backend could not determine
+    terminate @1;
+    interrupt @2;
+    kill @3;
+    hangUp @4;
+    userDefined1 @5;
+    userDefined2 @6;
+    userDefined3 @7;
+    userDefined4 @8;
+    custom @9;
+    child @10;
+    stop @11;
+    continue @12;
 }
 
 # ── Exit Status ─────────────────────────────────────────────
@@ -677,16 +680,12 @@ struct ExitStatus {
 # Used by capability.capnp and runtime_search.capnp.
 
 enum TrustLevel {
-    # Backend-default trust.
-    system @0;
-    # Signed by a known platform key.
-    platform @1;
-    # Installed via package system.
-    installer @2;
-    # User installed or user space.
-    user @3;
-    # Lower-trust sandboxed plugin.
-    untrusted @4;
+    unknown @0;       # Backend could not determine
+    system @1;
+    platform @2;
+    installer @3;
+    user @4;
+    untrusted @5;
 }
 
 # ── Identifier Aliases for Access + Runtime ─────────────────
@@ -968,10 +967,11 @@ struct Rect {
 # in print.capnp and enables cross-schema resolution references.
 
 enum ResolutionUnit {
-    dpi @0;   # Dots per inch (print)
-    ppi @1;   # Pixels per inch (display)
-    dpcm @2;  # Dots per centimeter
-    custom @3;
+    unknown @0;       # Backend could not determine
+    dpi @1;   # Dots per inch (print)
+    ppi @2;   # Pixels per inch (display)
+    dpcm @3;  # Dots per centimeter
+    custom @4;
 }
 
 struct Resolution {
@@ -984,17 +984,18 @@ struct Resolution {
 # multi-color-space pipelines (HDR, print, wide-gamut).
 
 enum ColorSpace {
-    srgb @0;           # Standard sRGB (default)
-    displayP3 @1;      # Apple Display P3
-    adobeRgb @2;       # Adobe RGB
-    rec2020 @3;        # ITU-R BT.2020 (HDR/WCG)
-    rec2100 @4;        # ITU-R BT.2100 (HDR, includes PQ/HLG)
-    dciP3 @5;          # DCI-P3 (digital cinema)
-    aces @6;           # ACES (Academy Color Encoding System)
-    cieXyz @7;         # CIE XYZ (device-independent)
-    cieLab @8;         # CIE L*a*b* (perceptually uniform)
-    cmyk @9;           # CMYK (print)
-    custom @10;
+    unknown @0;       # Backend could not determine
+    srgb @1;           # Standard sRGB (default)
+    displayP3 @2;      # Apple Display P3
+    adobeRgb @3;       # Adobe RGB
+    rec2020 @4;        # ITU-R BT.2020 (HDR/WCG)
+    rec2100 @5;        # ITU-R BT.2100 (HDR, includes PQ/HLG)
+    dciP3 @6;          # DCI-P3 (digital cinema)
+    aces @7;           # ACES (Academy Color Encoding System)
+    cieXyz @8;         # CIE XYZ (device-independent)
+    cieLab @9;         # CIE L*a*b* (perceptually uniform)
+    cmyk @10;           # CMYK (print)
+    custom @11;
 }
 
 struct Color {
@@ -1408,17 +1409,18 @@ struct FrameTiming {
 #   - theme.capnp: theme-driven transition durations
 
 enum AnimationEasing {
-    linear @0;
-    easeIn @1;
-    easeOut @2;
-    easeInOut @3;
-    cubicIn @4;
-    cubicOut @5;
-    cubicInOut @6;
-    bezier @7;       # Custom cubic-bezier control points
-    spring @8;       # Physics-based spring
-    steps @9;        # Stepped / discrete
-    custom @10;
+    unknown @0;       # Backend could not determine
+    linear @1;
+    easeIn @2;
+    easeOut @3;
+    easeInOut @4;
+    cubicIn @5;
+    cubicOut @6;
+    cubicInOut @7;
+    bezier @8;       # Custom cubic-bezier control points
+    spring @9;       # Physics-based spring
+    steps @10;        # Stepped / discrete
+    custom @11;
 }
 
 struct CubicBezier {
@@ -1476,18 +1478,20 @@ struct AnimationSpec {
 #   - input.capnp: gaze/eye-tracking mapping
 
 enum DisplayStereoscopicMode {
-    mono @0;                 # Single-eye (2D)
-    stereoSideBySide @1;     # Left/right halves
-    stereoTopBottom @2;      # Top/bottom halves
-    stereoAnaglyph @3;       # Red/cyan or similar
-    mvhevc @4;               # MV-HEVC video stream
-    custom @5;
+    unknown @0;       # Backend could not determine
+    mono @1;                 # Single-eye (2D)
+    stereoSideBySide @2;     # Left/right halves
+    stereoTopBottom @3;      # Top/bottom halves
+    stereoAnaglyph @4;       # Red/cyan or similar
+    mvhevc @5;               # MV-HEVC video stream
+    custom @6;
 }
 
 enum DisplayRefreshMode {
-    fixed @0;                # Fixed refresh (60Hz, 90Hz)
-    variable @1;             # VRR / adaptive sync
-    custom @2;
+    unknown @0;       # Backend could not determine
+    fixed @1;                # Fixed refresh (60Hz, 90Hz)
+    variable @2;             # VRR / adaptive sync
+    custom @3;
 }
 
 struct DisplayConfiguration {
@@ -1527,18 +1531,19 @@ struct DisplayConfiguration {
 # currency code and precision metadata.
 
 enum Currency {
-    usd @0;
-    eur @1;
-    gbp @2;
-    jpy @3;
-    cny @4;
-    krw @5;
-    inr @6;
-    brl @7;
-    rub @8;
-    btc @9;
-    eth @10;
-    custom @11;
+    unknown @0;       # Backend could not determine
+    usd @1;
+    eur @2;
+    gbp @3;
+    jpy @4;
+    cny @5;
+    krw @6;
+    inr @7;
+    brl @8;
+    rub @9;
+    btc @10;
+    eth @11;
+    custom @12;
 }
 
 struct FiatAmount {
@@ -1728,8 +1733,8 @@ struct TimeRange {
 struct DeviceGroupId { id @0 :UInt64; }
 
 # ── TLS Version ───────────────────────────────────────────────
-# DELETED in the 2026-10-10 integration pass (decision recorded in
-# audit-revamp/INTEGRATION-REPORT.md). It was an unconsumed eternal type:
+# DELETED in the 2026-10-10 integration pass. It was an unconsumed
+# eternal type:
 # `socket.capnp` now types a version as an open token, so nothing in the
 # tree referred to this enum, and an enum no schema reads is pure weight
 # in the file every other schema imports. It was also an R1 violation —
@@ -1785,21 +1790,21 @@ struct DriverId {
 # NicProvider, BlockProvider, UsbHostProvider, FsProvider) extend these
 # with class-specific affordances.
 enum DriverClass {
-    display     @0;
-    audio       @1;
-    network     @2;
-    block       @3;
-    usb         @4;
-    filesystem  @5;
-    input       @6;
-    sensor      @7;
-    power       @8;
-    thermal     @9;
-    crypto      @10;
-    accelerator @11;
-    generic     @12;
-    # New driver classes land in future schema versions.
-    custom      @13;
+    unknown @0;       # Backend could not determine
+    display @1;
+    audio @2;
+    network @3;
+    block @4;
+    usb @5;
+    filesystem @6;
+    input @7;
+    sensor @8;
+    power @9;
+    thermal @10;
+    crypto @11;
+    accelerator @12;
+    generic @13;
+    custom @14;
 }
 
 # Lifecycle state. probe->bind->start is the happy path. The
@@ -1943,12 +1948,13 @@ struct Quota {
 
 # Where a process is isolated. Replaces namespace/cgroup configs.
 enum TierClass {
-    kernel @0;
-    platform @1;
-    system @2;
-    application @3;
-    sandbox @4;
-    custom @5;
+    unknown @0;       # Backend could not determine
+    kernel @1;
+    platform @2;
+    system @3;
+    application @4;
+    sandbox @5;
+    custom @6;
 }
 
 struct IsolatedScope {
@@ -1957,12 +1963,13 @@ struct IsolatedScope {
 }
 
 enum BinaryFormat {
-    elf @0;
-    pe @1;
-    wasm @2;
-    wasiSnapshot @3;
-    fdtWrappedElf @4;
-    custom @5;
+    unknown @0;       # Backend could not determine
+    elf @1;
+    pe @2;
+    wasm @3;
+    wasiSnapshot @4;
+    fdtWrappedElf @5;
+    custom @6;
 }
 
 # A userland binary descriptor. Init iterates these.
@@ -2078,22 +2085,24 @@ struct FailureReport {
 # ── Error Severity & Recovery (from error.capnp) ────────────────────
 
 enum ErrorSeverity {
-    info @0;       # Informational; no action required.
-    warning @1;    # Unexpected but operation continues.
-    error @2;      # Operation failed; may be retryable.
-    critical @3;   # Immediate attention needed.
-    fatal @4;      # Cannot continue; shutdown/panic required.
+    unknown @0;       # Backend could not determine
+    info @1;       # Informational; no action required.
+    warning @2;    # Unexpected but operation continues.
+    error @3;      # Operation failed; may be retryable.
+    critical @4;   # Immediate attention needed.
+    fatal @5;      # Cannot continue; shutdown/panic required.
 }
 
 enum RecoveryAction {
-    retry @0;
-    retryWithBackoff @1;
-    resetDevice @2;
-    resetBus @3;
-    switchToFallback @4;
-    requireManual @5;
-    escalate @6;
-    shutdown @7;
+    unknown @0;       # Backend could not determine
+    retry @1;
+    retryWithBackoff @2;
+    resetDevice @3;
+    resetBus @4;
+    switchToFallback @5;
+    requireManual @6;
+    escalate @7;
+    shutdown @8;
 }
 
 # Richer error model used where severity + recovery guidance is needed.
@@ -2112,9 +2121,10 @@ struct TypedError {
 
 # The one canonical restart policy used by init, HAL and the kernel.
 enum RestartPolicy {
-    always @0;
-    onFailure @1;
-    never @2;
+    unknown @0;       # Backend could not determine
+    always @1;
+    onFailure @2;
+    never @3;
 }
 
 # The lifecycle of a supervised entity (a service under init, a device
@@ -2137,38 +2147,41 @@ enum EntityState {
 }
 
 enum FailureReason {
-    timeout @0;
-    hardwareFault @1;
-    driverError @2;
-    memoryExhaustion @3;
-    ioError @4;
-    protocolViolation @5;
-    powerStateFailure @6;
-    thermalThrottling @7;
-    busError @8;
-    authenticationFailure @9;
-    panic @10;
-    custom @11;
+    unknown @0;       # Backend could not determine
+    timeout @1;
+    hardwareFault @2;
+    driverError @3;
+    memoryExhaustion @4;
+    ioError @5;
+    protocolViolation @6;
+    powerStateFailure @7;
+    thermalThrottling @8;
+    busError @9;
+    authenticationFailure @10;
+    panic @11;
+    custom @12;
 }
 
 enum FailureSeverity {
-    recoverable @0;
-    critical @1;
-    fatal @2;
+    unknown @0;       # Backend could not determine
+    recoverable @1;
+    critical @2;
+    fatal @3;
 }
 
 # ── Device descriptor internals (from device_descriptor.capnp) ────────
 
 enum CapabilityType {
-    mmio @0;
-    portIo @1;
-    dma @2;
-    interrupt @3;
-    busMaster @4;
-    powerManagement @5;
-    msi @6;
-    msix @7;
-    custom @8;
+    unknown @0;       # Backend could not determine
+    mmio @1;
+    portIo @2;
+    dma @3;
+    interrupt @4;
+    busMaster @5;
+    powerManagement @6;
+    msi @7;
+    msix @8;
+    custom @9;
 }
 
 struct DeviceCapability {
@@ -2179,12 +2192,13 @@ struct DeviceCapability {
 }
 
 enum ResourceType {
-    memory @0;
-    port @1;
-    irq @2;
-    dma @3;
-    msi @4;
-    msix @5;
+    unknown @0;       # Backend could not determine
+    memory @1;
+    port @2;
+    irq @3;
+    dma @4;
+    msi @5;
+    msix @6;
 }
 
 struct DeviceResource {
@@ -2204,14 +2218,15 @@ enum DeviceStatus {
 }
 
 enum PowerSleepState {
-    busMasterActive @0;
-    on @1;
-    idle @2;
-    standby @3;
-    sleep @4;
-    deepSleep @5;
-    off @6;
-    custom @7;
+    unknown @0;       # Backend could not determine
+    busMasterActive @1;
+    on @2;
+    idle @3;
+    standby @4;
+    sleep @5;
+    deepSleep @6;
+    off @7;
+    custom @8;
 }
 
 struct DeviceState {

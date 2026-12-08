@@ -150,10 +150,11 @@ enum TemporalLocality {
 }
 
 enum AccessPattern {
-    sequential @0;   # Sequential read or write
-    random @1;        # Random access
-    writeOnce @2;     # Written once, read many times
-    readOnce @3;      # Read once, not reused
+    unknown @0;       # Backend could not determine
+    sequential @1;   # Sequential read or write
+    random @2;        # Random access
+    writeOnce @3;     # Written once, read many times
+    readOnce @4;      # Read once, not reused
 }
 
 # Access INTENT, not madvise names: a capability runtime has no
@@ -191,9 +192,10 @@ struct BufferOvercommitConfig {
 }
 
 enum OvercommitAction {
-    fail @0;            # Return error on allocation
-    evict @1;           # Evict existing buffers first
-    block @2;           # Block until memory available
+    unknown @0;       # Backend could not determine
+    fail @1;            # Return error on allocation
+    evict @2;           # Evict existing buffers first
+    block @3;           # Block until memory available
 }
 
 # ── Peer Transfer Status (Audit-10) ─────────────────────────────────────
@@ -210,11 +212,12 @@ struct PeerTransferStatus {
 }
 
 enum TransferState {
-    pending @0;
-    inProgress @1;
-    completed @2;
-    failed @3;
-    cancelled @4;
+    unknown @0;       # Backend could not determine
+    pending @1;
+    inProgress @2;
+    completed @3;
+    failed @4;
+    cancelled @5;
 }
 
 # ── Limits (advertised once at handshake) ──
@@ -229,15 +232,15 @@ struct BufferLimits {
 
 # ── Buffer variants (extensible) ──
 enum BufferType {
-    simple @0;
-    ring @1;
-    sharedMemory @2;
-    custom @3;
-    # Audit-8 additions:
-    gpu @4;
-    tensor @5;
-    audio @6;
-    compressed @7;
+    unknown @0;       # Backend could not determine
+    simple @1;
+    ring @2;
+    sharedMemory @3;
+    custom @4;
+    gpu @5;
+    tensor @6;
+    audio @7;
+    compressed @8;
 }
 
 # ── Region (an allocated span of memory) ──
@@ -262,11 +265,12 @@ struct SharedMemoryRegion {
 }
 
 enum CacheMode {
-    defaultCached @0;
-    writeBack @1;
-    writeThrough @2;
-    uncacheable @3;
-    custom @4;
+    unknown @0;       # Backend could not determine
+    defaultCached @1;
+    writeBack @2;
+    writeThrough @3;
+    uncacheable @4;
+    custom @5;
 }
 
 # ── Pixel-typed buffer request/result ──
@@ -330,10 +334,11 @@ struct RingBufferRequest {
 }
 
 enum RingMode {
-    producerProducer @0;
-    producerConsumer @1;
-    consumerConsumer @2;
-    custom @3;
+    unknown @0;       # Backend could not determine
+    producerProducer @1;
+    producerConsumer @2;
+    consumerConsumer @3;
+    custom @4;
 }
 
 struct RingBufferResult {
@@ -551,9 +556,9 @@ struct TensorBufferInfo {
     # Number of dimensions.
     ndim @1 :UInt32;
     # Per-dimension size.
-    shape @2 :List(UInt32);
+    shape @2 :T.DataHandle;
     # Per-dimension stride in elements.
-    strides @3 :List(UInt32);
+    strides @3 :T.DataHandle;
     # Memory layout (e.g., "row-major", "channel-first", "channel-last").
     layout @4 :Text;
     # Whether this tensor is a view into another buffer.

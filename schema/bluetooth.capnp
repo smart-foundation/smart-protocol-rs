@@ -49,11 +49,12 @@ struct BluetoothUuid {
 # ── Bluetooth State ─────────────────────────────────────────────────────
 
 enum BluetoothState {
-    off @0;
-    turningOn @1;
-    on @2;
-    turningOff @3;
-    custom @4;
+    unknown @0;       # Backend could not determine
+    off @1;
+    turningOn @2;
+    on @3;
+    turningOff @4;
+    custom @5;
 }
 
 # ── Device Info ─────────────────────────────────────────────────────────
@@ -115,6 +116,7 @@ struct BluetoothDevice {
     # determine a printable form leaves it empty rather than inventing
     # one.
     addressText @19 :Text;
+    extensions @20 :T.StringMap; # open; backend-declared keys
 }
 
 struct BleConnectionParams {
@@ -149,26 +151,30 @@ struct AdvertisementRecord {
     connectable @7 :Bool;
     # Whether this is a scannable advertisement.
     scannable @8 :Bool;
+    extensions @9 :T.StringMap; # open; backend-declared keys
 }
 
 enum AdvType {
-    advInd @0;
-    advDirectInd @1;
-    advScanInd @2;
-    advNonConnInd @3;
-    scanResponse @4;
-    custom @5;
+    unknown @0;       # Backend could not determine
+    advInd @1;
+    advDirectInd @2;
+    advScanInd @3;
+    advNonConnInd @4;
+    scanResponse @5;
+    custom @6;
 }
 
 struct ManufacturerData {
     companyId @0 :UInt16;
-    payload @1 :Data;
+    payload @1 :T.DataHandle;
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 struct ServiceDataEntry {
     # Service UUID (typed for consistency with GATT UUIDs).
     uuid @0 :BluetoothUuid;
-    data @1 :Data;
+    data @1 :T.DataHandle;
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 # ── GATT Properties ────────────────────────────────────────────────────
@@ -186,45 +192,33 @@ struct GattProperties {
 # ── Profiles ────────────────────────────────────────────────────────────
 
 enum BluetoothProfile {
-    a2dp @0;
-    hfp @1;
-    hid @2;
-    opp @3;
-    pbap @4;
-    map @5;
-    sap @6;
-    pan @7;
-    spp @8;
-    avrcp @9;
-    mapClient @10;
-    hidd @11;
-    # Device ID Profile.
-    did @12;
-    # LE Audio (LC3, Auracast).
-    leAudio @13;
-    # HFP Audio Gateway.
-    hfpAg @14;
-    # HFP Hands-Free.
-    hfpHf @15;
-    # Battery Service.
-    bas @16;
-    # Device Information Service.
-    dis @17;
-    # User Data Service.
-    uds @18;
-    # Wideband Speech.
-    wbs @19;
-    # Media Control Profile.
-    mcp @20;
-    # Volume Control Profile.
-    vcp @21;
-    # Coordinated Set Identification Service.
-    csis @22;
-    # Telephone Bearer Service.
-    tbs @23;
-    # Media Broadcast Service.
-    mbs @24;
-    custom @25;
+    unknown @0;       # Backend could not determine
+    a2dp @1;
+    hfp @2;
+    hid @3;
+    opp @4;
+    pbap @5;
+    map @6;
+    sap @7;
+    pan @8;
+    spp @9;
+    avrcp @10;
+    mapClient @11;
+    hidd @12;
+    did @13;
+    leAudio @14;
+    hfpAg @15;
+    hfpHf @16;
+    bas @17;
+    dis @18;
+    uds @19;
+    wbs @20;
+    mcp @21;
+    vcp @22;
+    csis @23;
+    tbs @24;
+    mbs @25;
+    custom @26;
 }
 
 struct ProfileState {
@@ -257,33 +251,36 @@ struct ClassicAudioCodec {
     # Codec name (SBC, AAC, aptX, LDAC, LC3).
     codecId @0 :AudioCodecId;
     # Supported sample rates.
-    sampleRates @1 :List(UInt32);
+    sampleRates @1 :T.DataHandle;
     # Channel modes (mono, stereo, etc.).
     channelModes @2 :List(AudioChannelMode);
     # Bitpool range for SBC.
-    bitpoolRange @3 :List(UInt8);
+    bitpoolRange @3 :T.DataHandle;
     # Whether VBR is supported.
     vbr @4 :Bool;
     # Maximum bitrate in bps.
     maxBitrate @5 :UInt32;
+    extensions @6 :T.StringMap; # open; backend-declared keys
 }
 
 enum AudioCodecId {
-    sbc @0;
-    aac @1;
-    aptx @2;
-    aptxHd @3;
-    ldac @4;
-    lc3 @5;
-    custom @6;
+    unknown @0;       # Backend could not determine
+    sbc @1;
+    aac @2;
+    aptx @3;
+    aptxHd @4;
+    ldac @5;
+    lc3 @6;
+    custom @7;
 }
 
 enum AudioChannelMode {
-    mono @0;
-    stereo @1;
-    jointStereo @2;
-    dualChannel @3;
-    custom @4;
+    unknown @0;       # Backend could not determine
+    mono @1;
+    stereo @2;
+    jointStereo @3;
+    dualChannel @4;
+    custom @5;
 }
 
 # ── Auracast LE Audio Broadcast ─────────────────────────────────────────────
@@ -319,6 +316,7 @@ struct BroadcastConfig {
     supportedContexts @3 :UInt32;
     # Whether to use encrypted broadcast.
     encrypted @4 :Bool;
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 struct AuracastBroadcast {
@@ -390,6 +388,7 @@ struct GattServiceFilter {
     includeCharacteristics @2 :Bool;
     # Include descriptors inline.
     includeDescriptors @3 :Bool;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Scan Result ─────────────────────────────────────────────────────────
@@ -398,6 +397,7 @@ struct ScanResult {
     device @0 :BluetoothDevice;
     timestamp @1 :T.Timestamp;
     advertisement @2 :AdvertisementRecord;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Bonding ─────────────────────────────────────────────────────────────
@@ -420,13 +420,14 @@ struct PairingConfig {
 }
 
 enum PairingType {
-    displayOnly @0;
-    displayYesNo @1;
-    keyboardOnly @2;
-    noInputNoOutput @3;
-    passkeyEntry @4;
-    numericComparison @5;
-    custom @6;
+    unknown @0;       # Backend could not determine
+    displayOnly @1;
+    displayYesNo @2;
+    keyboardOnly @3;
+    noInputNoOutput @4;
+    passkeyEntry @5;
+    numericComparison @6;
+    custom @7;
 }
 
 struct PairingEvent {
@@ -436,6 +437,7 @@ struct PairingEvent {
     passkey @2 :UInt32;
     # Device name for confirmation.
     deviceName @3 :Text;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 # ── GATT ─────────────────────────────────────────────────────────────────
@@ -453,14 +455,16 @@ struct GattService {
     includedService @4 :UInt16;
     # The characteristic handle (when kind=characteristic).
     characteristicHandle @5 :UInt16;
+    extensions @6 :T.StringMap; # open; backend-declared keys
 }
 
 enum GattKind {
-    service @0;
-    includedService @1;
-    characteristic @2;
-    descriptor @3;
-    custom @4;
+    unknown @0;       # Backend could not determine
+    service @1;
+    includedService @2;
+    characteristic @3;
+    descriptor @4;
+    custom @5;
 }
 
 struct GattCharacteristic {
@@ -504,10 +508,11 @@ struct GattWriteRequest {
 }
 
 enum GattWriteType {
-    write @0;
-    writeWithoutResponse @1;
-    signedWrite @2;
-    custom @3;
+    unknown @0;       # Backend could not determine
+    write @1;
+    writeWithoutResponse @2;
+    signedWrite @3;
+    custom @4;
 }
 
 struct GattNotifyRequest {
@@ -603,7 +608,7 @@ interface BluetoothService {
     # address here was a second, incompatible addressing scheme beside
     # the typed one used by provisionMeshNode.
     getMeshNode @41 (address :T.DeviceAddress) -> (node :BluetoothMeshNode);
-    sendMeshMessage @42 (destination :T.DeviceAddress, data :Data, appKeyId :Text) -> T.VoidResult;
+    sendMeshMessage @42 (destination :T.DeviceAddress, data :T.DataHandle, appKeyId :Text) -> T.VoidResult;
 }
 
 struct ServiceUuidRssiFilter {
@@ -613,6 +618,7 @@ struct ServiceUuidRssiFilter {
     minRssi @1 :Int32;
     # Maximum RSSI for this specific service UUID.
     maxRssi @2 :Int32;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 struct ScanFilter {
@@ -636,14 +642,16 @@ struct ScanFilter {
     maxRssi @7 :Int32;
     # Per-service UUID RSSI thresholds.
     serviceUuidRssiFilters @8 :List(ServiceUuidRssiFilter);
+    extensions @9 :T.StringMap; # open; backend-declared keys
 }
 
 enum AddressType {
-    public @0;
-    random @1;
-    identity @2;
-    resolving @3;
-    custom @4;
+    unknown @0;       # Backend could not determine
+    public @1;
+    random @2;
+    identity @3;
+    resolving @4;
+    custom @5;
 }
 
 # ── Subscriptions ──────────────────────────────────────────────────────
@@ -705,14 +713,13 @@ struct GattEvent {
 }
 
 enum GattEventKind {
-    valueChanged @0;
-    writeCompleted @1;
-    notification @2;
-    indication @3;
-    connectionStateChanged @4;
-    # A new service was added (dynamic GATT database).
-    added @5;
-    # A service was removed (dynamic GATT database).
-    removed @6;
-    custom @7;
+    unknown @0;       # Backend could not determine
+    valueChanged @1;
+    writeCompleted @2;
+    notification @3;
+    indication @4;
+    connectionStateChanged @5;
+    added @6;
+    removed @7;
+    custom @8;
 }

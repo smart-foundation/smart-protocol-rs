@@ -147,6 +147,7 @@ struct EntryPoint {
     runtime @2 :Text;
     # Hint about expected ABI of the entry-point payload.
     payloadAbi @3 :Text;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 struct CapabilityRequirement {
@@ -158,6 +159,7 @@ struct CapabilityRequirement {
     optional @2 :Bool = false;
     # Reasoning string for the user.
     reason @3 :Text;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 struct Dependency {
@@ -217,17 +219,19 @@ struct Asset {
     # Optional size in bytes. UInt64: a UInt32 silently truncated
     # multi-gigabyte assets.
     sizeBytes @3 :UInt64;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 enum AssetKind {
-    icon @0;
-    model @1;
-    font @2;
-    audio @3;
-    video @4;
-    image @5;
-    data @6;
-    custom @7;
+    unknown @0;       # Backend could not determine
+    icon @1;
+    model @2;
+    font @3;
+    audio @4;
+    video @5;
+    image @6;
+    data @7;
+    custom @8;
 }
 
 struct RuntimeHint {
@@ -235,6 +239,7 @@ struct RuntimeHint {
     name @0 :Text;
     # Hint value (free-form textual).
     value @1 :Text;
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Semver: DELETED ───────────────────────────────────────────
@@ -302,6 +307,7 @@ struct ManifestFilter {
     vendorPrefix @1 :Text;
     shape @2 :BundleShape;
     offersSchemaId @3 :T.SchemaId;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 struct ManifestEvent {
@@ -373,6 +379,7 @@ struct ManifestChange {
     field @0 :Text;
     oldValue @1 :Text;
     newValue @2 :Text;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 # Manifest provenance (build system, CI/CD, git commit). The single
@@ -383,6 +390,7 @@ struct ManifestProvenance {
     pipelineId @2 :Text;
     builtAt @3 :T.Timestamp;
     builder @4 :Text;
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 # Merge strategy for federated manifests.
@@ -409,4 +417,5 @@ struct MergeConfig {
     priorityOrder @3 :List(T.ManifestName);
     # Whether to fail on merge conflicts (true = error, false = last-wins).
     strictConflicts @4 :Bool;
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }

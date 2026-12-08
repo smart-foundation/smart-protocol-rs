@@ -159,6 +159,7 @@ struct SessionState {
     # Whether the backend counts unlock attempts at all. When false, a
     # consumer must not infer "no failures happened" from a zero count.
     attemptsKnown @7 :Bool;
+    extensions @8 :T.StringMap; # open; backend-declared keys
 }
 
 struct UserInfo {
@@ -168,6 +169,7 @@ struct UserInfo {
     name @1 :Text;
     # Display name that may differ from the system username. May be empty.
     realName @2 :Text;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Events ──────────────────────────────────────────────────────────────

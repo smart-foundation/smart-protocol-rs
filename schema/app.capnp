@@ -171,6 +171,7 @@ struct RunningAppInfo {
     foreground @8 :Bool;
     # Current focus state.
     focused @9 :Bool;
+    extensions @10 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Detailed App Info ─────────────────────────────────────────
@@ -193,6 +194,7 @@ struct AppDetailedInfo {
     maxInstances @7 :UInt32;
     # SDK version the app was built against.
     sdkVersion @8 :T.Version;
+    extensions @9 :T.StringMap; # open; backend-declared keys
 }
 
 # ── App Lifecycle ─────────────────────────────────────────────
@@ -230,6 +232,7 @@ struct AppInstance {
     resourceUsage @6 :T.ResourceUsage;
     # Human-readable label (e.g. "Window 1", "Document 2").
     label @7 :Text;
+    extensions @8 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Cross-App Communication ──────────────────────────────────
@@ -259,6 +262,7 @@ struct AppMessage {
     # `messageReceived` event whose `correlationId` echoes this value. It
     # exists because `expectResponse` used to have no way to be answered.
     correlationId @4 :Text;
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 struct AppMessagePayload {
@@ -316,6 +320,7 @@ struct AppLaunchedEvent {
     pid @1 :T.ProcessId;
     timestamp @2 :T.Timestamp;
     instance @3 :AI.AppInstanceRef;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 struct AppClosedEvent {
@@ -323,6 +328,7 @@ struct AppClosedEvent {
     exitStatus @1 :T.ExitStatus;
     timestamp @2 :T.Timestamp;
     instance @3 :AI.AppInstanceRef;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 struct AppStateChangedEvent {
@@ -337,6 +343,7 @@ struct AppCrashEvent {
     reason @1 :Text;
     signal @2 :T.SignalKind;
     timestamp @3 :T.Timestamp;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 struct AppSuspendEvent {
@@ -356,30 +363,34 @@ struct AppMessageEvent {
     toAppId @1 :T.AppId;
     message @2 :AppMessage;
     timestamp @3 :T.Timestamp;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 struct AppInstanceEvent {
     appId @0 :T.AppId;
     instance @1 :AI.AppInstanceRef;
     timestamp @2 :T.Timestamp;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 # Lifecycle trigger reasons. Open tokens would be over-engineering here: each
 # is a small, genuinely closed set of causes with `custom` for the rest.
 enum AppSuspendReason {
-    userRequest @0;
-    memoryPressure @1;
-    idle @2;
-    policy @3;
-    background @4;
-    custom @5;
+    unknown @0;       # Backend could not determine
+    userRequest @1;
+    memoryPressure @2;
+    idle @3;
+    policy @4;
+    background @5;
+    custom @6;
 }
 
 enum AppResumeReason {
-    userRequest @0;
-    notification @1;
-    timer @2;
-    pushMessage @3;
-    backgroundTask @4;
-    custom @5;
+    unknown @0;       # Backend could not determine
+    userRequest @1;
+    notification @2;
+    timer @3;
+    pushMessage @4;
+    backgroundTask @5;
+    custom @6;
 }

@@ -202,6 +202,7 @@ struct AuthSuccess {
     # three spellings of "scope" in one file, the weakest of them on the
     # response side a user sees.
     grantedScopes @1 :List(T.ScopeId);
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Auth Token ────────────────────────────────────────────────────────
@@ -271,6 +272,7 @@ struct AuthMethodInfo {
     # Higher values = higher priority in UI display order.
     priority @6 :UInt32;
     requiredFactors @7 :List(AuthFactor);
+    extensions @8 :T.StringMap; # open; backend-declared keys
 }
 
 
@@ -283,6 +285,7 @@ struct AuthFactor {
     available @3 :Bool;
     icon @4 :AI.AppIcon;
     description @5 :Text;
+    extensions @6 :T.StringMap; # open; backend-declared keys
 }
 
 # ── MFA ───────────────────────────────────────────────────────────────
@@ -290,8 +293,9 @@ struct AuthFactor {
 struct AuthMfaChallenge {
     challengeId @0 :T.MfaChallengeId;
     type @1 :Text;
-    payload @2 :Data;
+    payload @2 :T.DataHandle;
     expiresAt @3 :T.Timestamp;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Enrollment ────────────────────────────────────────────────────────
@@ -300,6 +304,7 @@ struct EnrollRequest {
     type @0 :Text;
     credentials @1 :Credentials;
     label @2 :Text;
+    extensions @3 :T.StringMap; # open; backend-declared keys
 }
 
 struct EnrollResult {
@@ -313,6 +318,7 @@ struct EnrollResult {
 struct EnrollSuccess {
     credentialId @0 :T.AccessCredentialId;
     type @1 :Text;
+    extensions @2 :T.StringMap; # open; backend-declared keys
 }
 
 # ── Lockout ───────────────────────────────────────────────────────────
@@ -363,6 +369,7 @@ struct AuthEventFailed {
     reason @1 :T.Error;
     remainingAttempts @2 :UInt32;
     timestamp @3 :T.Timestamp;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 struct AuthEventTokenIssued {
@@ -392,6 +399,7 @@ struct AuthFactorInfo {
     recommended @5 :Bool;
     ready @6 :Bool;
     lastUsedAt @7 :T.Timestamp;
+    extensions @8 :T.StringMap; # open; backend-declared keys
 }
 
 # Audit-9: claims validation schema — defines expected claim constraints.
@@ -401,6 +409,7 @@ struct ClaimsSchema {
     expectedAudience @2 :Text;
     maxLifetime @3 :T.Duration;
     requiredScopes @4 :List(T.ScopeId);
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
 
 # Audit-9: token revocation notification event.
@@ -409,6 +418,7 @@ struct AuthEventTokenRevokedByAdmin {
     revokedBy @1 :Text;
     reason @2 :Text;
     timestamp @3 :T.Timestamp;
+    extensions @4 :T.StringMap; # open; backend-declared keys
 }
 
 # Audit-9: typed scope descriptor for cross-schema scope identification.
@@ -419,6 +429,7 @@ struct ScopeInfo {
     sensitive @3 :Bool;
     registeredAt @4 :T.Timestamp;
     registeredBy @5 :Text;
+    extensions @6 :T.StringMap; # open; backend-declared keys
 }
 
 # ══════════════════════════════════════════════════════════════════════
