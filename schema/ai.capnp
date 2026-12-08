@@ -542,6 +542,120 @@ interface ConversationService {
          -> (conversations :List(Conversation), total :UInt64);
 }
 
+# ── Governed memory ────────────────────────────────────────────────────
+# Memory here is a typed, temporal, provenance-bearing relationship ledger.
+# It is deliberately separate from KnowledgeBaseService, which retrieves
+# documents, and ConversationService, which stores messages. The contract
+# names no storage engine, retrieval algorithm, embedding model, graph
+# representation, or provider implementation.
+#
+# kind, origin, scope, and status are open tokens. Unknown values are ignored
+# or preserved, never rejected. There is no memory-kind enum, provider enum,
+# or scalar trust/affinity score.
+
+struct MemoryId {
+    id @0 :UInt64;
+    annotations @1 :T.StringMap;
+}
+
+struct MemoryTimeRange {
+    from @0 :T.Timestamp;
+    to @1 :T.Timestamp;             # zero means no upper bound
+    annotations @2 :T.StringMap;
+}
+
+struct MemoryValidity {
+    union {
+        bounded @0 :MemoryTimeRange;
+        unbounded @1 :MemoryTimeRange; # to is zero when there is no upper bound
+        unknown @2 :Void;
+    }
+    annotations @3 :T.StringMap;
+}
+
+struct MemoryContent {
+    union {
+        present @0 :Artifact;
+        absent @1 :Void;
+        unknown @2 :Void;
+    }
+    annotations @3 :T.StringMap;
+}
+
+struct MemoryDraft {
+    kind @0 :Text;
+    origin @1 :Text;
+    scope @2 :Text;
+    content @3 :MemoryContent;
+    validity @4 :MemoryValidity;
+    observedAt @5 :T.Timestamp;
+    provenance @6 :MemoryContent;
+    supersedes @7 :MemoryId;
+    annotations @8 :T.StringMap;
+}
+
+struct MemoryEntry {
+    id @0 :MemoryId;
+    operationId @1 :Text;
+    kind @2 :Text;
+    origin @3 :Text;
+    scope @4 :Text;
+    status @5 :Text;
+    content @6 :MemoryContent;
+    validity @7 :MemoryValidity;
+    observedAt @8 :T.Timestamp;
+    recordedAt @9 :T.Timestamp;
+    provenance @10 :MemoryContent;
+    supersedes @11 :MemoryId;
+    annotations @12 :T.StringMap;
+    version @13 :UInt64;
+}
+
+struct MemoryQuery {
+    filters @0 :T.StringMap;
+    asOf @1 :T.Timestamp;
+    text @2 :Text;
+    annotations @3 :T.StringMap;
+}
+
+struct MemoryEvent {
+    sequence @0 :UInt64;
+    eventType @1 :Text;
+    operationId @2 :Text;
+    entry @3 :MemoryEntry;
+  recordedAt @4 :T.Timestamp;
+  annotations @5 :T.StringMap;
+  actor @6 :Text;
+}
+
+
+interface MemorySubscription {
+    # Caller-driven backpressure: zero means one event, never an unbounded batch.
+    pull @0 (maxEvents :UInt32) -> (events :List(MemoryEvent));
+    cancel @1 () -> T.VoidResult;
+}
+
+interface MemoryService {
+    # operationId is the idempotency key. Reusing it for different content is
+    # an explicit conflict, never a second effect.
+    record @0 (operationId :Text, draft :MemoryDraft) -> (entry :MemoryEntry);
+    get @1 (id :MemoryId) -> (entry :MemoryEntry);
+    query @2 (query :MemoryQuery, page :T.Pagination)
+          -> (entries :List(MemoryEntry), total :UInt64);
+    correct @3 (operationId :Text, target :MemoryId, content :Artifact,
+                provenance :MemoryContent, observedAt :T.Timestamp,
+                annotations :T.StringMap) -> (entry :MemoryEntry);
+    supersede @4 (operationId :Text, target :MemoryId, replacement :MemoryDraft)
+              -> (entry :MemoryEntry);
+    retract @5 (operationId :Text, target :MemoryId, provenance :MemoryContent)
+            -> (entry :MemoryEntry);
+    forget @6 (operationId :Text, target :MemoryId) -> (entry :MemoryEntry);
+    export @7 (query :MemoryQuery) -> (data :T.DataHandle);
+    import @8 (operationId :Text, source :T.DataHandle)
+            -> (entries :List(MemoryEntry));
+    subscribe @9 (filter :T.StringMap) -> (subscription :MemorySubscription);
+}
+
 # ── Events ──────────────────────────────────────────────────────────────
 # Content-typed, so no event type can ever need adding: a lifecycle event
 # for a request, model, agent, conversation or knowledge base is an Artifact
@@ -604,6 +718,7 @@ interface AI {
     knowledge     @6 (authority :Capability) -> (service :KnowledgeBaseService);
     conversations @7 (authority :Capability) -> (service :ConversationService);
     subscribe     @8 (authority :Capability, filter :T.StringMap) -> (subscription :AISubscription);
+    memory        @9 (authority :Capability) -> (service :MemoryService);
 }
 
 # ══════════════════════════════════════════════════════════════════════

@@ -44,8 +44,6 @@ include = [
     "LICENSE-APACHE",
 ]
 
-[workspace]
-
 [lib]
 name = "smart_protocol"
 path = "src/lib.rs"
