@@ -139,6 +139,22 @@ schema-ime = []
 schema-input = []
 schema-font = []
 
+# The nine schema features the manifest was missing: one per contract
+# schema, exactly like the rest. Without them a consumer that asks for
+# `schema-cli` (or windowmanager, compositor, display, framebuffer,
+# notification, service, theme, app) gets "no such feature" and cannot
+# resolve a feature unification — the crate claimed one feature per
+# schema and the tree had proved 78 of 86.
+schema-app = []
+schema-cli = []
+schema-compositor = []
+schema-display = []
+schema-framebuffer = []
+schema-notification = []
+schema-service = []
+schema-theme = []
+schema-windowmanager = []
+
 # ─── domain aliases ─────────────────────────────────────────────
 domain-network = ["schema-network"]
 domain-files = ["schema-files"]
