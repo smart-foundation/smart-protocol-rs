@@ -47,6 +47,7 @@
 
 using T = import "types.capnp";
 using Theme = import "theme.capnp";
+using import "capability.capnp".Capability;
 
 # ══════════════════════════════════════════════════════════════════════
 # SERVICE SESSION HANDSHAKE
@@ -316,6 +317,13 @@ interface CompositorSession {
     inhibitOutput @36 (output :T.OutputId, reason :Text)
                    -> (handle :T.InhibitHandle);
     uninhibitOutput @37 (handle :T.InhibitHandle) -> (result :T.VoidResult);
+
+    # ── Shell role ────────────────────────────────────────────
+    # The privileged shell/WM role: lifecycle, frame acquisition and
+    # scene commits for the component that draws windows. Authority is
+    # the Capability presented once at acquisition; holding the returned
+    # ShellRole reference is the authority for every call below.
+    shellRole @38 (authority :Capability) -> (service :ShellRole);
 }
 
 # ── CompositorSession types ─────────────────────────────────────────────
@@ -1293,3 +1301,57 @@ const capSetCursorTheme    :Text = "setCursorTheme";
 const capStartDrag         :Text = "startDrag";
 const capReadTheme         :Text = "readTheme";
 const capReadAccessibility :Text = "readAccessibility";
+
+# ── Shell role (privileged) ──────────────────────────────────
+# The privileged shell role, obtained through `shellRole @38` once a
+# Capability is presented. The shell decides layout and animation; the
+# compositor owns presentation. Surface lifecycle arrives on the same
+# bounded, cancellable EventStream every other subscription uses.
+
+interface ShellRole {
+    # Surface lifecycle events (mapped/unmapped/title/appId/size-request/damage), filtered.
+    subscribeSurfaces @0 (filter :EventFilter) -> (stream :EventStream);
+    # Configure a surface's size and state; the shell decides, the compositor honours.
+    configureSurface @1 (surface :T.SurfaceId, size :T.Vec2, state :SurfaceConfigureState) -> T.VoidResult;
+    # Acquire the next frame for a surface: buffer + fence + damage.
+    acquireFrame @2 (surface :T.SurfaceId) -> (frame :SurfaceFrame);
+    # Release a previously acquired frame buffer back to the surface.
+    releaseFrame @3 (surface :T.SurfaceId, buffer :T.BufferId) -> T.VoidResult;
+    # Commit a whole scene (placements) in one path; the shell decides layout/animation.
+    commitScene @4 (scene :SceneDescription) -> (result :T.VoidResult);
+    # List surfaces on an output, paginated.
+    listSurfaces @5 (output :T.OutputId, pagination :T.Pagination) -> (surfaces :List(SurfaceInfo), total :UInt64);
+}
+
+struct SurfaceConfigureState {
+    mapped     @0 :Bool;
+    focused    @1 :Bool;
+    visible    @2 :Bool;
+    opacity    @3 :Float32;
+    extensions @4 :T.StringMap; # open; backend-declared keys
+}
+
+struct SurfaceFrame {
+    surface    @0 :T.SurfaceId;
+    buffer     @1 :T.BufferId;
+    fence      @2 :T.FenceHandle;
+    damage     @3 :T.Region;
+    frameId    @4 :UInt64;
+    extensions @5 :T.StringMap; # open; backend-declared keys
+}
+
+struct SceneDescription {
+    placements @0 :List(Placement);
+    output     @1 :T.OutputId;
+    extensions @2 :T.StringMap; # open; backend-declared keys
+}
+
+struct Placement {
+    surface      @0 :T.SurfaceId;
+    rect         @1 :T.Rect;
+    z            @2 :Int32;
+    opacity      @3 :Float32;
+    cornerRadius @4 :T.CornerRadius;
+    transform    @5 :T.SurfaceTransform;
+    extensions   @6 :T.StringMap; # open; backend-declared keys
+}

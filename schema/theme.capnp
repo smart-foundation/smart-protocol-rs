@@ -184,6 +184,10 @@ struct ThemeTokens {
 
     # Schema version of these tokens; backend uses to interpret older sets.
     schemaVersion @16 :T.Version;
+
+    # Material tokens (glass/blur declaration). HOW a material is rendered
+    # stays the renderer's business; these tokens only declare it.
+    materials @17 :List(MaterialSpec);
 }
 
 # Theme color palette.
@@ -384,3 +388,21 @@ const variantHighContrast :Text = "highContrast";
 const variantMonochrome   :Text = "monochrome";
 const variantAccessible   :Text = "accessible";
 const variantCustom       :Text = "custom";
+
+# ── Materials ────────────────────────────────────────────────
+# A material declaration (glass/blur). This declares tokens only; HOW
+# blur is rendered stays the renderer's business.
+
+struct MaterialSpec {
+    # Open token: surface|dock|menubar|window|sheet|tooltip|custom.
+    id             @0 :Text;
+    blurRadius     @1 :Float32;
+    passes         @2 :UInt8;
+    saturation     @3 :Float32;
+    tint           @4 :T.Color;
+    tintOpacity    @5 :Float32;
+    noise          @6 :Float32;
+    innerHighlight @7 :Float32;
+    borderOpacity  @8 :Float32;
+    extensions     @9 :T.StringMap; # open; backend-declared keys
+}

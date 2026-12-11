@@ -195,6 +195,15 @@ interface WindowManagerSession {
 
     createWindowGroup @41 (group :WindowGroup) -> (result :WindowGroupResult);
     destroyWindowGroup @42 (groupId :T.WindowGroupId) -> (result :T.VoidResult);
+
+    # -- Runtime layouts --
+    # Select the layout algorithm for a workspace at runtime. `layout.id`
+    # is an open token; `layoutChanged` events report the change.
+    setLayout @43 (workspace :T.WorkspaceId, layout :LayoutSpec) -> (result :T.VoidResult);
+    # Read the layout currently assigned to a workspace.
+    getLayout @44 (workspace :T.WorkspaceId) -> (layout :LayoutSpec);
+    # List the layouts this backend offers, paginated.
+    listLayouts @45 (pagination :T.Pagination) -> (layouts :List(LayoutDescriptor), total :UInt64);
 }
 
 # ── Window ────────────────────────────────────────────────────
@@ -321,6 +330,11 @@ enum TilingAlgorithm {
     spiral @4;
     master @5;
     custom @6;
+    scrolling @7;
+    floating @8;
+    stacked @9;
+    tabbed @10;
+    bsp @11;
 }
 
 struct Gaps {
@@ -499,6 +513,7 @@ struct WindowManagerEvent {
     groupDestroyed @19 :T.WindowGroupId;
 
     unknown @20 :T.UnknownEvent;
+    layoutChanged @21 :LayoutChangedEvent;
     }
 }
 
@@ -615,3 +630,39 @@ const presetBottomRight   :Text = "bottomRight";
 const presetMaximize      :Text = "maximize";
 const presetGrid          :Text = "grid";
 const presetThirds        :Text = "thirds";
+
+# ── Runtime layouts ──────────────────────────────────────────
+# A layout selected at runtime for a workspace (`setLayout @43`), the
+# descriptor a backend publishes for each layout it offers, and the
+# event announcing a change. `id` is an open token, never a frozen enum.
+
+struct LayoutSpec {
+    # Open token identifying the layout algorithm (e.g. a TilingAlgorithm spelling).
+    id         @0 :Text;
+    params     @1 :T.StringMap;
+    gaps       @2 :Gaps;
+    extensions @3 :T.StringMap; # open; backend-declared keys
+}
+
+struct LayoutParamDescriptor {
+    name        @0 :Text;
+    description @1 :Text;
+    # Open token naming the value type this parameter expects.
+    valueType   @2 :Text;
+    required    @3 :Bool;
+    extensions  @4 :T.StringMap; # open; backend-declared keys
+}
+
+struct LayoutDescriptor {
+    id               @0 :Text;
+    name             @1 :Text;
+    description      @2 :Text;
+    paramDescriptors @3 :List(LayoutParamDescriptor);
+    extensions       @4 :T.StringMap; # open; backend-declared keys
+}
+
+struct LayoutChangedEvent {
+    workspace  @0 :T.WorkspaceId;
+    layout     @1 :LayoutSpec;
+    extensions @2 :T.StringMap; # open; backend-declared keys
+}

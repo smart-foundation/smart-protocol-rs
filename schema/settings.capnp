@@ -128,6 +128,12 @@ interface Settings {
     # the protocol should copy.
     getSettingsDiff @17 (domain :Text, sinceVersion :UInt64)
                     -> (changes :List(SettingChange), currentVersion :UInt64);
+
+    # Describe one setting's key metadata (type/range/options/label) so a
+    # generic Settings UI can render a control without per-key knowledge.
+    describe @18 (domain :Text, key :Text) -> (result :SettingDescriptorResult);
+    # List descriptors for a domain's keys, paginated.
+    listDescriptors @19 (domain :Text, pagination :T.Pagination) -> (descriptors :List(SettingDescriptor), total :UInt64);
 }
 
 interface SettingsSubscription {
@@ -194,3 +200,45 @@ const categoryUser          :Text = "user";
 const categoryAudio         :Text = "audio";
 const categoryPrivacy       :Text = "privacy";
 const categoryDeveloper     :Text = "developer";
+
+# ── Key descriptors ──────────────────────────────────────────
+# Metadata a generic Settings UI needs to render a control for any key:
+# its label, control kind, range, options and default. `control` is an
+# open token (toggle|slider|segmented|choice|text|color|icon|path|
+# keybinding|duration); an unrecognised token is ignored, never rejected.
+
+struct SettingDescriptor {
+    domain          @0 :Text;
+    key             @1 :Text;
+    label           @2 :Text;
+    description     @3 :Text;
+    category        @4 :Text;
+    # Open token: toggle|slider|segmented|choice|text|color|icon|path|keybinding|duration.
+    control         @5 :Text;
+    default         @6 :SettingValue;
+    min             @7 :Float64;
+    max             @8 :Float64;
+    step            @9 :Float64;
+    unit            @10 :Text;
+    options         @11 :List(SettingOption);
+    requiresRestart @12 :Bool;
+    advanced        @13 :Bool;
+    owner           @14 :Text;
+    extensions      @15 :T.StringMap; # open; backend-declared keys
+}
+
+struct SettingOption {
+    value       @0 :SettingValue;
+    label       @1 :Text;
+    description @2 :Text;
+    extensions  @3 :T.StringMap; # open; backend-declared keys
+}
+
+struct SettingDescriptorResult {
+    union {
+        descriptor @0 :SettingDescriptor;
+        notFound   @1 :Void;
+        error      @2 :T.Error;
+        unknown    @3 :Void;
+    }
+}

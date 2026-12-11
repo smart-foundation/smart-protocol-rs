@@ -153,6 +153,10 @@ interface Speech {
     # -- global pronunciation state. Holding the reference IS the
     # -- authority; no method below takes an authority token.
     studio @31 (authority :Capability) -> (service :VoiceStudio);
+
+    # Open a continuous conversation session (VAD start/end, partial/final,
+    # wake, barge-in events) over one VoiceSession.
+    openConversation @32 (config :ConversationConfig) -> (session :VoiceSession);
 }
 
 # ── Privileged surface: obtained with a Capability ──────────────────────
@@ -587,3 +591,42 @@ const codecPcm   :T.MimeType = (type = "audio", subtype = "l16");
 const codecOpus  :T.MimeType = (type = "audio", subtype = "opus");
 const codecFlac  :T.MimeType = (type = "audio", subtype = "flac");
 const codecMp3   :T.MimeType = (type = "audio", subtype = "mpeg");
+
+# ── Conversation session ─────────────────────────────────────
+# A continuous conversation: VAD start/end, partial/final results, wake
+# names and barge-in, pulled as bounded batches and ended with cancel.
+
+struct ConversationConfig {
+    # Wake names to listen for (List(Text) is allowed here; E2 applies to ai.capnp only).
+    names          @0 :List(Text);
+    continuous     @1 :Bool;
+    bargeIn        @2 :Bool;
+    endpointMs     @3 :UInt32;
+    preRollMs      @4 :UInt32;
+    language       @5 :T.Language;
+    interimResults @6 :Bool;
+    parameters     @7 :T.StringMap;
+    extensions     @8 :T.StringMap; # open; backend-declared keys
+}
+
+interface VoiceSession {
+    # Pull the next bounded batch of voice events.
+    pull @0 (maxEvents :UInt32) -> (events :List(VoiceEvent));
+    # Tell the recogniser whether the assistant is currently speaking (barge-in gating).
+    setSpeaking @1 (speaking :Bool) -> T.VoidResult;
+    # End the session; every stream carries cancel.
+    cancel @2 () -> T.VoidResult;
+}
+
+struct VoiceEvent {
+    at @0 :T.Timestamp;
+    union {
+        speechStarted @1 :Void;
+        speechEnded   @2 :Void;
+        partial       @3 :ListenResult;
+        final         @4 :ListenResult;
+        nameHeard     @5 :WakeWordEvent;
+        bargeIn       @6 :Void;
+        unknown       @7 :T.UnknownEvent;
+    }
+}
