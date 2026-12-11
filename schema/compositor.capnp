@@ -1340,6 +1340,49 @@ interface ShellRole {
     # The shell polls it; the compositor keeps the last press and its
     # serial, so a new press is told from the one already handled.
     pollChromeInput @7 () -> (input :ChromeInput);
+    # Poll the next event on the chrome layer's unified event
+    # channel: presses, keys (while the shell holds keyboard
+    # focus) and pointer motion over the layer, in arrival order.
+    # `none` means nothing is pending right now. This is the
+    # shell's input direction of the same channel `submitChromeLayer`
+    # draws on: the shell renders, the compositor reports.
+    pollChromeEvent @8 () -> (event :ChromeEvent);
+    # Give (or release) keyboard focus to the shell's chrome layer.
+    # While held, key events are reported on the chrome channel
+    # instead of reaching the focused client; client keyboard
+    # focus is cleared and restored on release.
+    setChromeKeyboardFocus @9 (focused :Bool) -> (result :T.VoidResult);
+}
+
+struct ChromeEvent {
+    union {
+        # Nothing pending.
+        none @0 :Void;
+        # A press on the chrome layer (same record as pollChromeInput).
+        press @1 :ChromeInput;
+        # A key event, delivered while the shell holds keyboard focus.
+        key @2 :ChromeKey;
+        # Pointer motion over the chrome layer (position changes only).
+        pointer @3 :ChromePointer;
+    }
+}
+
+struct ChromeKey {
+    # The XKB keysym of the key (e.g. 0xff0d Return, 0xff08 BackSpace).
+    keysym @0 :UInt32;
+    # True for a press, false for a release.
+    pressed @1 :Bool;
+    # The text the key produces under the current keymap/modifiers
+    # (empty for non-printable keys).
+    text @2 :Text;
+    # Modifier mask at the time of the event (shift/ctrl/alt/super...).
+    modifiers @3 :UInt32;
+}
+
+struct ChromePointer {
+    # Pointer position in output coordinates.
+    x @0 :Int32;
+    y @1 :Int32;
 }
 
 struct SurfaceConfigureState {
