@@ -1336,6 +1336,10 @@ interface ShellRole {
     # shell-to-compositor direction of the same ownership the session
     # already states: the compositor is a service, the shell draws.
     submitChromeLayer @6 (layer :ChromeLayer) -> (result :T.VoidResult);
+    # The last press on the chrome layer, with the tile it landed on.
+    # The shell polls it; the compositor keeps the last press and its
+    # serial, so a new press is told from the one already handled.
+    pollChromeInput @7 () -> (input :ChromeInput);
 }
 
 struct SurfaceConfigureState {
@@ -1388,4 +1392,36 @@ struct ChromeLayer {
     # way.
     opaque @5 :Bool;
     extensions @6 :T.StringMap; # open; backend-declared keys
+    # The layer's own tiles (a dock icon, a menu entry): the shell's
+    # rectangles, so the compositor can report a press on a tile
+    # without knowing what a tile is.
+    tiles @7 :List(ChromeTile);
+}
+
+# One tile of a chrome layer: the shell's own rectangle and id.
+struct ChromeTile {
+    # The shell's own id for the tile (an app index id for a dock
+    # icon). 0 for a tile that launches nothing.
+    id @0 :UInt64;
+    # What the tile is ("app", "separator", ...), for the shell.
+    kind @1 :Text;
+    x @2 :Int32;
+    y @3 :Int32;
+    width @4 :Int32;
+    height @5 :Int32;
+    extensions @6 :T.StringMap; # open; backend-declared keys
+}
+
+# A press on a chrome layer.
+struct ChromeInput {
+    output @0 :T.OutputId;
+    # The tile that was pressed (0 when the press landed on no tile).
+    tileId @1 :UInt64;
+    # The press position, in the layer's own pixels.
+    x @2 :Int32;
+    y @3 :Int32;
+    # The press count: the shell polls, so it can tell a new press
+    # from the one it already handled.
+    serial @4 :UInt64;
+    extensions @5 :T.StringMap; # open; backend-declared keys
 }
