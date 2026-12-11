@@ -78,62 +78,82 @@ struct SettingMapEntry {
 
 interface Settings {
     get @0 (domain :Text, key :Text) -> (result :SettingResult);
+    # Read one setting's effective value in a domain. The result is an error arm when no value and no default exist; use describe to learn a key's type before writing it.
     set @1 (domain :Text, key :Text, value :SettingValue) -> T.VoidResult;
+    # Write one setting in a domain. This changes live behaviour immediately; the value must match the descriptor from describe or the call is refused.
     getAll @2 (domain :Text, pagination :T.Pagination)
             -> (settings :SettingMap, total :UInt64);
+    # Read every effective setting in a domain, one page at a time. Use total to page.
 
     delete @3 (domain :Text, key :Text) -> T.VoidResult;
+    # Remove a user-set value so the setting falls back to its default. The customization is gone, but the setting itself keeps working.
     clear  @4 (domain :Text) -> T.VoidResult;
+    # Remove every user-set value in a domain, resetting all of them to defaults. DESTRUCTIVE: all customizations in the domain are lost.
 
     listDomains @5 (pagination :T.Pagination)
                 -> (domains :List(Text), total :UInt64);
+    # List the setting domains that exist, paginated.
 
     watch       @6 (domain :Text, key :Text) -> (subscription :SettingsSubscription);
+    # Stream changes to one setting. Pull events from the returned subscription; cancel it when done.
     watchDomain @7 (domain :Text) -> (subscription :SettingsSubscription);
+    # Stream changes to every setting in a domain. Pull events from the returned subscription; cancel it when done.
 
     # Bulk set multiple settings at once.
     bulkSet @8 (domain :Text, entries :List(SettingMapEntry)) -> T.VoidResult;
+    # Write many settings in one domain in a single call.
 
     # Bulk get multiple settings at once.
     bulkGet @9 (domain :Text, keys :List(Text)) -> (entries :List(SettingMapEntry));
+    # Read many settings in one domain in a single call.
 
     # List settings by category. `category` is an OPEN token: a settings
     # domain invented in any later year (spatial, neural-interface, ambient)
     # has no ordinal to wait for. Conformance tokens are published below.
     listByCategory @10 (category :Text, pagination :T.Pagination)
                     -> (entries :List(SettingMapEntry), total :UInt64);
+    # List settings by category across domains. Category is an open token, so new categories need no schema change.
 
     # Per-app overrides. The HOST gates these: whether app X may override
     # setting Y is a capability decision made at acquisition, not a parameter
     # this service re-decides per call.
     setAppOverride @11 (appId :T.AppId, key :Text, value :SettingValue)
                     -> T.VoidResult;
+    # Set a per-app override for one key. Whether an app may override is decided by the host at acquisition, not re-decided here.
     # `exists` rather than an error, because "not set" is an answer.
     getAppOverride @12 (appId :T.AppId, key :Text)
                     -> (value :SettingValue, exists :Bool);
+    # Read one per-app override. exists=false means no override is set; that is an answer, not an error.
     clearAppOverride @13 (appId :T.AppId, key :Text) -> T.VoidResult;
+    # Remove a per-app override so the app falls back to the shared setting again.
 
     # Settings version for conflict detection.
     getVersion @14 (domain :Text, key :Text) -> (version :UInt64);
+    # Read a setting's version counter for optimistic concurrency. Pass it to setIfUnchanged so a racing write is refused instead of silently overwritten.
 
     # Optimistic concurrency: set only if the version is unchanged.
     setIfUnchanged @15 (domain :Text, key :Text, value :SettingValue,
                         expectedVersion :UInt64) -> T.VoidResult;
+    # Write a setting only if its version is still the expected one; a racing write is refused instead of silently overwritten.
 
     # Settings change history (audit trail).
     getHistory @16 (domain :Text, key :Text, pagination :T.Pagination)
                -> (changes :List(SettingChange), total :UInt64);
+    # Read a setting's change history (the audit trail), paginated.
 
     # Delta read instead of a full-state poll. The eco pattern the rest of
     # the protocol should copy.
     getSettingsDiff @17 (domain :Text, sinceVersion :UInt64)
                     -> (changes :List(SettingChange), currentVersion :UInt64);
+    # List everything changed in a domain since a version, instead of polling full state.
 
     # Describe one setting's key metadata (type/range/options/label) so a
     # generic Settings UI can render a control without per-key knowledge.
     describe @18 (domain :Text, key :Text) -> (result :SettingDescriptorResult);
+    # Describe one setting (type, range, options, label) so a generic UI can render its control without per-key knowledge.
     # List descriptors for a domain's keys, paginated.
     listDescriptors @19 (domain :Text, pagination :T.Pagination) -> (descriptors :List(SettingDescriptor), total :UInt64);
+    # List descriptors for every key in a domain, paginated.
 }
 
 interface SettingsSubscription {

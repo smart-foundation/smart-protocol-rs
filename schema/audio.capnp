@@ -43,47 +43,73 @@ using import "capability.capnp".Capability;
 interface Audio {
     # -- Core --
     getState @0 () -> (state :AudioState);
+    # Read the whole audio system's current state (devices, streams, focus) in one snapshot.
 
     listDevices @1 (pagination :T.Pagination) -> (devices :List(AudioDevice), total :UInt32);
+    # List audio devices (inputs and outputs), paginated.
     listStreams @2 (pagination :T.Pagination) -> (streams :List(AudioStream), total :UInt32);
+    # List active audio streams, paginated.
 
     setVolume @3 (device :T.AudioDeviceId, volume :Float32) -> T.VoidResult;
+    # Set an output device's volume. 0.0 is silent, 1.0 is full; the backend may allow going above 1.0.
     setMute @4 (device :T.AudioDeviceId, mute :Bool) -> T.VoidResult;
+    # Mute (true) or unmute (false) an output device without changing its volume level.
     setStreamVolume @5 (streamId :T.AudioStreamId, volume :Float32) -> T.VoidResult;
+    # Set one stream's volume, independent of its device volume.
     setStreamMute @6 (streamId :T.AudioStreamId, mute :Bool) -> T.VoidResult;
+    # Mute or unmute one stream without changing its volume level.
 
     # -- Device lifecycle --
     enableDevice @7 (device :T.AudioDeviceId) -> T.VoidResult;
+    # Enable a disabled audio device so it can be used again.
     disableDevice @8 (device :T.AudioDeviceId) -> T.VoidResult;
+    # Disable an audio device. Playback through it stops until it is re-enabled.
 
     # -- Subscriptions --
     subscribeState @9 () -> (subscription :AudioStateSubscription);
+    # Stream whole-system audio state snapshots. Pull with pullState; end with cancelState.
     pullState @10 (subscription :AudioStateSubscription, maxEvents :UInt32)
                  -> (state :AudioState);
+    # Read the latest audio state from a state subscription. This is a snapshot, not a delta.
     cancelState @11 (subscription :AudioStateSubscription) -> T.VoidResult;
+    # End a state subscription from subscribeState.
 
     subscribeDevices @12 () -> (subscription :DevicesSubscription);
+    # Stream audio device changes (plugged, removed, default changed). Pull with pullDevices; end with cancelDevices.
     pullDevices @13 (subscription :DevicesSubscription, maxEvents :UInt32)
                    -> (devices :List(AudioDevice));
+    # Read the current device list from a device subscription after a change.
     cancelDevices @14 (subscription :DevicesSubscription) -> T.VoidResult;
+    # End a device subscription from subscribeDevices.
 
     subscribeStreams @15 () -> (subscription :StreamsSubscription);
+    # Stream audio stream changes (opened, closed, volume). Pull with pullStreams; end with cancelStreams.
     pullStreams @16 (subscription :StreamsSubscription, maxEvents :UInt32)
                     -> (streams :List(AudioStream));
+    # Read the current stream list from a stream subscription after a change.
     cancelStreams @17 (subscription :StreamsSubscription) -> T.VoidResult;
+    # End a stream subscription from subscribeStreams.
 
     # -- Focus / priority --
     requestFocus @18 (request :FocusRequest) -> (focusId :T.AudioFocusId);
+    # Ask for audio focus (for a call or an announcement); the returned id releases it. Other apps may duck or pause while you hold focus.
     releaseFocus @19 (focusId :T.AudioFocusId) -> T.VoidResult;
+    # Give up audio focus previously obtained with requestFocus.
     subscribeFocus @20 () -> (subscription :FocusSubscription);
+    # Stream audio-focus events (gained, lost, ducked). Pull with pullFocus; end with cancelFocus.
     pullFocus @21 (subscription :FocusSubscription, maxEvents :UInt32)
                   -> (events :List(AudioFocusEvent));
+    # Read pending audio-focus events from a focus subscription, up to maxEvents.
     cancelFocus @22 (subscription :FocusSubscription) -> T.VoidResult;
+    # End a focus subscription from subscribeFocus.
 
     # -- Spatial --
     setStreamPosition @23 (streamId :T.AudioStreamId, position :SpatialPosition) -> T.VoidResult;
+    # Place a stream in 3D space for spatial audio rendering.
     setListenerPosition @24 (listener :SpatialPosition) -> T.VoidResult;
+    # Place the listener (the user) in 3D space. Pairs with setStreamPosition.
     setStreamSpatialProfile @25 (streamId :T.AudioStreamId, profile :SpatialProfile) -> T.VoidResult;
+    # Apply a named spatial profile (headphone, speaker, HRTF rendering) to a stream.
 
     # -- Recording --
     # H2: the canonical approval primitive, not a second consent flow.
@@ -103,62 +129,96 @@ interface Audio {
     # The request's `target` names what the grant covers (for example
     # "audio/recording"); the provider resolves it.
     recordConsent @26 (request :C.ApprovalRequest) -> (approval :C.Approval);
+    # Record a user's consent decision for recording, via the canonical approval flow. The returned Approval carries the decision; do not record on a guess.
     declareRecordingPolicy @27 (policy :RecordingPolicy) -> T.VoidResult;
+    # Declare this app's recording policy (what it records and why) before recording, so honest indicators can be shown.
 
     # -- Codecs --
     listCodecs @28 (pagination :T.Pagination) -> (codecs :List(AudioCodec), totalCount :UInt32);
+    # List audio codecs the backend supports, paginated.
     negotiateCodec @29 (streamId :T.AudioStreamId, codec :T.CodecId) -> (result :NegotiationResult);
+    # Agree on a codec for a stream before sending audio in an unagreed format. The result says which codec won, or why not.
     subscribeCodecs @30 () -> (subscription :CodecSubscription);
+    # Stream codec availability changes. Pull with pullCodecs; end with cancelCodecs.
     pullCodecs @31 (subscription :CodecSubscription, maxEvents :UInt32)
                    -> (codecs :List(AudioCodec));
+    # Read the current codec list from a codec subscription after a change.
     cancelCodecs @32 (subscription :CodecSubscription) -> T.VoidResult;
+    # End a codec subscription from subscribeCodecs.
 
     # -- Routing --
     setRoute @33 (streamId :T.AudioStreamId, route :AudioRoute) -> T.VoidResult;
+    # Route a stream to a specific output route (device, Bluetooth, and so on).
     duckOnCall @34 (streamId :T.AudioStreamId, policy :DuckPolicy) -> T.VoidResult;
+    # Set how much other audio ducks (lowers) while a call is active, per the given policy.
 
     # -- Audit-7: Effects --
     listEffects @35 (pagination :T.Pagination) -> (effects :List(AudioEffect), totalCount :UInt32);
+    # List effects (EQ, reverb, noise suppression) available on a stream, paginated.
     addEffect @36 (streamId :T.AudioStreamId, effect :AudioEffect) -> (effectId :UInt32);
+    # Attach an effect to a stream. The returned effect id removes or tweaks it.
     removeEffect @37 (effectId :UInt32) -> T.VoidResult;
+    # Detach an effect from a stream by id. The stream keeps playing without it.
     setEffectEnabled @38 (effectId :UInt32, enabled :Bool) -> T.VoidResult;
+    # Enable or disable one attached effect without removing it.
     setEffectParameter @39 (effectId :UInt32, param :EffectParameter) -> T.VoidResult;
+    # Change one parameter (such as frequency or gain) of an attached effect.
 
     # -- Audit-7: Presets --
     listPresets @40 (pagination :T.Pagination) -> (presets :List(AudioPreset), totalCount :UInt32);
+    # List saved effect presets, paginated.
     applyPreset @41 (presetId :Text) -> T.VoidResult;
+    # Apply a saved preset by id to the current stream or device chain.
     saveCustomPreset @42 (preset :AudioPreset) -> (presetId :Text);
+    # Save the current settings as a named preset. The returned id is what applyPreset takes.
     deleteCustomPreset @43 (presetId :Text) -> T.VoidResult;
+    # Delete a saved custom preset by id.
 
     # -- Audit-7: Global Duck --
     setGlobalDuckPolicy @44 (policy :GlobalDuckPolicy) -> T.VoidResult;
+    # Set the system-wide ducking policy: how much everything lowers during calls and alerts.
     getGlobalDuckPolicy @45 () -> (policy :GlobalDuckPolicy);
+    # Read the system-wide ducking policy.
 
     # -- Audit-7: Metering --
     getStreamMetering @46 (streamId :T.AudioStreamId) -> (meter :AudioMetering);
+    # Read live level meters (peak and RMS) for one stream.
     getDeviceMetering @47 (device :T.AudioDeviceId) -> (meter :AudioMetering);
+    # Read live level meters for one device.
 
     # -- Audit-8: Audio session coordination --
     createSession @48 (request :AudioSessionRequest) -> (sessionId :Text);
+    # Create a coordinated audio session (such as a call) that apps can join. The returned id names it.
     joinSession @49 (sessionId :Text, appId :T.AppId) -> T.VoidResult;
+    # Join an audio session as an app, so your streams follow the session's routing and focus.
     leaveSession @50 (sessionId :Text, appId :T.AppId) -> T.VoidResult;
+    # Leave an audio session. Your streams stop following it; the session itself continues.
     getSession @51 (sessionId :Text) -> (session :AudioSession);
+    # Read one audio session's state by id.
     listSessions @52 (pagination :T.Pagination) -> (sessions :List(AudioSession), total :UInt32);
+    # List audio sessions, paginated.
     setSessionRouting @53 (sessionId :Text, routing :CrossDeviceRouting) -> T.VoidResult;
+    # Choose how a session's audio is routed across devices.
 
     # -- Audit-9: Typed transport query --
     getAudioTransport @54 (device :T.AudioDeviceId) -> (transport :Text);
+    # Read the transport (wired, Bluetooth, network) currently used by a device.
 
     # -- Audit-9: Typed channel layouts --
     listChannelLayouts @55 (device :T.AudioDeviceId) -> (layouts :List(ChannelLayout));
+    # List channel layouts (mono, stereo, 5.1 and so on) a device supports.
 
     # -- Audit-9: Per-role duck levels --
     setPerRoleDuckLevels @56 (levels :List(PerRoleDuckLevel)) -> T.VoidResult;
+    # Set ducking levels per audio role (media, alerts, calls and so on).
     getPerRoleDuckLevels @57 () -> (levels :List(PerRoleDuckLevel));
+    # Read the per-role ducking levels.
 
     # -- Audit-9: HRTF data management --
     setHrtfData @58 (streamId :T.AudioStreamId, hrtf :HrtfData) -> T.VoidResult;
+    # Upload head-related transfer function data for personalized spatial audio on a stream.
     getHrtfData @59 (streamId :T.AudioStreamId) -> (hrtf :HrtfData);
+    # Read the HRTF data currently applied to a stream, if any.
 
     # ═══════════════════════════════════════════════════════════════════
     # Audit-10: Timeless OS Audio Features
@@ -170,23 +230,36 @@ interface Audio {
 
     # -- Sound Events (system sounds, clicks, alerts) --
     playSoundEvent @60 (event :SoundEvent) -> (handle :UInt64);
+    # Play a system sound (click, alert, shutter and so on). The returned handle stops it early via stopSoundEvent.
     stopSoundEvent @61 (handle :UInt64) -> T.VoidResult;
+    # Stop a playing sound event by its handle.
     setSoundEventVolume @62 (category :SoundCategory, volume :Float32) -> T.VoidResult;
+    # Set the volume of a whole category of system sounds.
     getSoundEventVolume @63 (category :SoundCategory) -> (volume :Float32);
+    # Read the volume set for a category of system sounds.
     listSoundEvents @64 (pagination :T.Pagination) -> (events :List(SoundEventDef), total :UInt32);
+    # List the system sound events available, paginated.
     loadSoundTheme @65 (themeId :Text) -> T.VoidResult;
+    # Load a named sound theme, changing all system sounds at once.
     getActiveSoundTheme @66 () -> (themeId :Text);
+    # Read which sound theme is currently active.
 
     # -- Audio Analysis (real-time monitoring) --
     getStreamAnalysis @67 (streamId :T.AudioStreamId) -> (analysis :AudioAnalysis);
+    # Read real-time analysis (spectrum, loudness) of one stream.
     getDeviceAnalysis @68 (device :T.AudioDeviceId) -> (analysis :AudioAnalysis);
+    # Read real-time analysis of a device's mixed output.
     subscribeAnalysis @69 (streamId :T.AudioStreamId) -> (subscription :AnalysisSubscription);
+    # Stream analysis updates for one stream. Pull with pullAnalysis; end with cancelAnalysis.
     pullAnalysis @70 (subscription :AnalysisSubscription, maxEvents :UInt32)
                      -> (analysis :AudioAnalysis);
+    # Read the latest analysis from an analysis subscription.
     cancelAnalysis @71 (subscription :AnalysisSubscription) -> T.VoidResult;
+    # End an analysis subscription from subscribeAnalysis.
 
     # -- Privacy Controls (microphone firewall) --
     getMicAccess @72 (appId :T.AppId) -> (access :MicAccess);
+    # Read whether an app currently may use the microphone, and under what grant.
     # H2: the canonical approval primitive, not a second decision shape.
     # The request is the tree's canonical `ApprovalRequest`; the result
     # is the canonical `Approval` reference, and the decision arrives on
@@ -202,42 +275,68 @@ interface Audio {
     #   "foregroundOnly" "true" when the grant must die with the app
     #   "duration"       the requested lifetime (T.Duration, as text)
     requestMicAccess @73 (request :C.ApprovalRequest) -> (approval :C.Approval);
+    # Ask the user for microphone access for an app, via the canonical approval flow. The returned Approval carries the decision; no mic until granted.
     revokeMicAccess @74 (appId :T.AppId) -> T.VoidResult;
+    # Revoke an app's microphone access immediately. The app loses the mic until it asks again.
     listMicAccess @75 () -> (access :List(MicAccessEntry));
+    # List every app's microphone-access state.
     setMicPolicy @76 (policy :MicPolicy) -> T.VoidResult;
+    # Set the system microphone policy (ask-always, allow-list, deny-all and so on).
     getMicPolicy @77 () -> (policy :MicPolicy);
+    # Read the system microphone policy.
 
     # -- Safety Limits (hearing protection) --
     setLoudnessLimit @78 (limit :LoudnessLimit) -> T.VoidResult;
+    # Set hearing-protection loudness limits (maximum level and duration) enforced on outputs.
     getLoudnessLimit @79 () -> (limit :LoudnessLimit);
+    # Read the current loudness limits.
     getLoudnessHistory @80 (duration :T.Duration) -> (history :LoudnessHistory);
+    # Read measured loudness over a recent duration, for hearing-safety checks.
     setSafetyMode @81 (mode :SafetyMode) -> T.VoidResult;
+    # Set the hearing-safety mode: how strict loudness enforcement is.
     getSafetyMode @82 () -> (mode :SafetyMode);
+    # Read the current hearing-safety mode.
 
     # -- Audio Routing Intelligence --
     suggestRoute @83 (streamId :T.AudioStreamId, context :RoutingContext) -> (suggestion :AudioRoute);
+    # Ask where a stream should be routed given a context. Returns a suggestion; apply it with setRoute if you agree.
     getRoutingRules @84 () -> (rules :List(RoutingRule));
+    # List the automatic routing rules currently configured.
     setRoutingRules @85 (rules :List(RoutingRule)) -> T.VoidResult;
+    # Replace the automatic routing rules with the given list.
     getActiveRoutes @86 () -> (routes :List(ActiveRoute));
+    # List the routes currently in effect for streams.
 
     # -- Transport Abstraction --
     listTransports @87 () -> (transports :List(AudioTransportInfo));
+    # List the audio transports (wired, Bluetooth, network and so on) the backend knows.
     getTransportInfo @88 (transport :Text) -> (info :AudioTransportInfo);
+    # Read details of one transport by name.
     setTransportPriorities @89 (priorities :List(TransportPriority)) -> T.VoidResult;
+    # Set the priority order in which transports are chosen.
 
     # -- Device Health & Hot-Plug --
     getDeviceHealth @90 (device :T.AudioDeviceId) -> (health :DeviceHealth);
+    # Read one device's health (errors, dropouts, battery where applicable).
     subscribeDeviceHealth @91 () -> (subscription :DeviceHealthSubscription);
+    # Stream device-health events (unplugged, errors, recovered). Pull with pullDeviceHealth; end with cancelDeviceHealth.
     pullDeviceHealth @92 (subscription :DeviceHealthSubscription, maxEvents :UInt32)
                         -> (events :List(DeviceHealthEvent));
+    # Read pending device-health events from a health subscription, up to maxEvents.
     cancelDeviceHealth @93 (subscription :DeviceHealthSubscription) -> T.VoidResult;
+    # End a device-health subscription from subscribeDeviceHealth.
 
     # -- Multi-Zone Audio (spatial zones) --
     createAudioZone @94 (request :AudioZoneRequest) -> (zoneId :Text);
+    # Create a spatial audio zone with its own routing and volume. The returned id names it.
     removeAudioZone @95 (zoneId :Text) -> T.VoidResult;
+    # Delete an audio zone by id. Streams in it fall back to the default route.
     listAudioZones @96 () -> (zones :List(AudioZone));
+    # List audio zones.
     setZoneRoute @97 (zoneId :Text, route :AudioRoute) -> T.VoidResult;
+    # Set which route an audio zone's sound goes to.
     setZoneVolume @98 (zoneId :Text, volume :Float32) -> T.VoidResult;
+    # Set an audio zone's volume, independent of stream and device volume.
 
     # -- Driver framework entry point --
     # An audio driver is a capability acquired once. Everything the
@@ -253,6 +352,7 @@ interface Audio {
     # per-method token and no wrapper to hold a second authority for the
     # same outcome.
     openDriver @99 (authority :Capability) -> (provider :AudioProvider);
+    # Acquire the audio driver provider. Presenting the capability IS the authority; the provider can change volumes, routes and mic access, so only open it for trusted drivers.
 }
 
 interface AudioStateSubscription {

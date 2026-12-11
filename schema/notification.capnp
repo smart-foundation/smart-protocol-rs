@@ -66,41 +66,57 @@ interface Notifications {
     # Post a notification. Replaces a notification whose id the caller
     # already holds (see the header).
     show @0 (notification :NotificationData) -> (result :ShowResult);
+    # Post a notification. Posting with an id you already hold replaces that notification.
     dismiss @1 (id :T.NotificationId) -> T.VoidResult;
+    # Dismiss one active notification by id. It leaves the active list; history may keep a copy.
     dismissAll @2 () -> T.VoidResult;
+    # Dismiss every active notification. The whole active set is cleared at once.
 
     getActive @3 (pagination :T.Pagination)
               -> (notifications :List(NotificationData), total :UInt64);
+    # List currently active (not yet dismissed) notifications, paginated.
     clear @4 (id :T.NotificationId) -> T.VoidResult;
+    # Clear one notification by id, removing it and its children.
 
     subscribeNotifications @5 () -> (subscription :NotificationsSubscription);
+    # Stream notification events (posted, dismissed, action invoked) as they happen.
 
     invokeAction @6 (id :T.NotificationId, actionId :T.NotificationActionId)
                  -> T.VoidResult;
+    # Trigger an action button on a notification, as if the user clicked it. Fails if the notification or action id is unknown.
 
     # Temporarily dismiss and re-show later. The service persists the snooze
     # across its own restarts.
     snooze @7 (id :T.NotificationId, duration :T.Duration) -> T.VoidResult;
+    # Dismiss a notification now and show it again after a duration. The snooze survives service restarts.
 
     # Notification history — view past notifications.
     getHistory @8 (filter :NotificationFilter, pagination :T.Pagination)
                -> (notifications :List(NotificationData), total :UInt64);
+    # List past notifications matching the filter, paginated.
 
     # Schedule a future notification.
     schedule @9 (notification :NotificationData, triggerTime :T.Timestamp)
               -> (result :ShowResult);
+    # Schedule a notification to appear at a future time.
 
     # ── Channel management ────────────────────────────────────
     # Channels group notifications by category with independent settings.
 
     createChannel @10 (channel :NotificationChannel) -> (result :ChannelResult);
+    # Create a notification channel (a category with its own importance and sound settings). The result carries the channel id.
     updateChannel @11 (channelId :T.ChannelId, channel :NotificationChannel)
                    -> T.VoidResult;
+    # Change a channel's settings (importance, sound, enabled). Its notifications pick the new settings up.
     deleteChannel @12 (channelId :T.ChannelId) -> T.VoidResult;
+    # Delete a notification channel and its settings. Its notifications are then handled by the backend.
     listChannels @13 (pagination :T.Pagination)
                  -> (channels :List(NotificationChannel), total :UInt64);
+    # List notification channels, paginated.
     getChannel @14 (channelId :T.ChannelId) -> (result :ChannelResult);
+    # Read one channel's settings by id. The result is an error if the id is unknown.
     getChannelStats @15 (channelId :T.ChannelId) -> (stats :ChannelStats);
+    # Read delivery statistics for one channel (shown, dismissed, acted-on counts).
 
     # ── Notification Graphs & Threading ─────────────────────────
 
@@ -108,27 +124,33 @@ interface Notifications {
     getNotificationThread @16 (notificationId :T.NotificationId,
                                pagination :T.Pagination)
                           -> (notifications :List(NotificationData), total :UInt64);
+    # Read a whole notification thread (parent and children), paginated.
 
     # Get child notifications for a parent.
     getChildNotifications @17 (parentId :T.NotificationId,
                                pagination :T.Pagination)
                           -> (notifications :List(NotificationData), total :UInt64);
+    # List the child notifications of a parent notification, paginated.
 
     # Get all notifications in a thread/conversation.
     getThreadNotifications @18 (threadId :Text, pagination :T.Pagination)
                            -> (notifications :List(NotificationData), total :UInt64);
+    # List all notifications in a thread by thread id, paginated.
 
     # ── Attestation Verification ────────────────────────────────
 
     verifyAttestation @19 (notificationId :T.NotificationId)
                       -> (result :AttestationCheck);
+    # Check a notification's attestation (proof of origin). Read the result before trusting an attested notification.
 
     # ── Do Not Disturb (this service is THE DND authority) ───────
     # Channel `bypassDnd` is evaluated against this one switch. The shell
     # reads and writes it here rather than keeping a second copy.
 
     getDoNotDisturb @20 () -> (enabled :Bool);
+    # Read whether do-not-disturb is on. When on, notifications are silenced, not dropped.
     setDoNotDisturb @21 (enabled :Bool) -> T.VoidResult;
+    # Turn do-not-disturb on or off. While on, new notifications are held silently instead of interrupting.
 }
 
 interface NotificationsSubscription {

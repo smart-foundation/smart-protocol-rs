@@ -71,55 +71,72 @@ interface Theme {
 
     # Snapshot of the active theme.
     getTheme @0 () -> (result :ThemeResult);
+    # Read a snapshot of the currently active theme.
 
     # Subscribe to theme changes.
     subscribeTheme @1 () -> (subscription :ThemeSubscription);
+    # Stream theme changes as they happen.
 
     cancelTheme @2 (subscription :ThemeSubscription) -> T.VoidResult;
+    # End a theme subscription from subscribeTheme and stop receiving theme changes.
 
     # Setters — return T.VoidResult for typed error propagation.
     setDarkMode      @3 (dark :Bool) -> T.VoidResult;
+    # Switch the whole desktop between dark mode (true) and light mode (false).
     setAccentColor   @4 (color :T.Color) -> T.VoidResult;
+    # Set the system accent color used for highlights and controls.
     setFontScale     @5 (scale :Float32) -> T.VoidResult;
+    # Scale interface text by the given factor. 1.0 is normal size.
 
     # Apply a named theme variant. Backend resolves name -> tokens. The name
     # is an open token; conformance constants are published at the end of
     # this file.
     setThemeVariant  @6 (variant :Text) -> T.VoidResult;
+    # Apply a named theme variant. The backend resolves the name to tokens; the name is an open token.
 
     # List available theme variants the user can choose.
     listVariantsPaged @7 (pagination :T.Pagination)
                       -> (variants :List(ThemeVariant), total :UInt64);
+    # List the theme variants the user can choose, paginated.
 
     # List installed themes (user-installed + system-provided).
     listThemesPaged  @8 (pagination :T.Pagination)
                      -> (themes :List(ThemeInfo), total :UInt64);
+    # List installed themes (system-provided and user-installed), paginated.
 
     # Look up a specific theme by typed ID.
     getThemeById     @9 (themeId :T.ThemeId) -> (result :ThemeResult);
+    # Read one theme's full token set by id.
 
     # Query backend capabilities (which features are available).
     getCapabilities  @10 () -> (capabilities :ThemeCapabilities);
+    # Ask which theme features this backend supports, before using them.
 
     # Install/uninstall a user theme provided as a serialized token bundle.
     # `format` declares the bundle's content type, so a theme stays portable
     # across backends instead of each backend inventing an encoding.
     installTheme     @11 (themeId :T.ThemeId, data :T.DataHandle,
                           format :T.MimeType) -> T.VoidResult;
+    # Install a user theme from a serialized token bundle. format declares the bundle's content type, so themes stay portable across backends.
     uninstallTheme   @12 (themeId :T.ThemeId) -> T.VoidResult;
+    # Remove an installed user theme by id. If it is active, the backend falls back to a built-in theme.
 
     # Toggle high-contrast mode.
     setHighContrast  @13 (enabled :Bool) -> T.VoidResult;
+    # Turn high-contrast mode on or off.
 
     # Time-of-day theme scheduling.
     setThemeSchedule @14 (schedule :ThemeSchedule) -> T.VoidResult;
+    # Set the time-of-day schedule that switches themes automatically.
     getThemeSchedule @15 () -> (schedule :ThemeSchedule);
+    # Read the time-of-day schedule that switches themes automatically, if one is set.
 
     # Per-app theme override. The HOST gates this: whether app X may override
     # the theme is a capability decision made at acquisition, not a parameter
     # this service re-decides per call.
     setPerAppTheme @16 (appId :T.AppId, themeId :T.ThemeId, priority :UInt32)
                     -> T.VoidResult;
+    # Force a theme for one app. Whether an app may do this is decided by the host at acquisition, not re-decided here.
 }
 
 # Subscription interface — pull+cancel pattern.

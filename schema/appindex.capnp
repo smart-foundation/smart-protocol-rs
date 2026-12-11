@@ -88,61 +88,78 @@ interface AppIndexService {
     # List all apps matching a filter, paginated.
     listApps @0 (filter :AppFilter, pagination :T.Pagination)
              -> (apps :List(AppInfo), total :UInt64);
+    # List apps matching the filter, paginated.
 
     # Get a single app by ID. An id from a stale subscription or a race with
     # uninstall used to return a zero `AppInfo` (name "", state
     # `notInstalled` — which collides with a REAL state value), so the
     # launcher showed a phantom entry.
     getApp @1 (appId :T.AppId) -> (result :AppInfoResult);
+    # Read one app's info by id. The result is an error arm for an unknown id, not a blank phantom entry.
 
     # Launch an app with optional arguments.
     launch @2 (appId :T.AppId, args :LaunchArgs) -> (result :LaunchResult);
+    # Start an app by id, with optional arguments. The result says whether it launched.
 
     # Launch a URL via the appropriate app.
     launchUrl @3 (url :T.Uri) -> (result :LaunchResult);
+    # Open a URL with the app that handles it.
 
     # Get pinned apps.
     getPinned @4 (pagination :T.Pagination) -> (apps :List(AppInfo), total :UInt64);
+    # List pinned apps, paginated.
 
     # Pin an app.
     pinApp @5 (appId :T.AppId) -> T.VoidResult;
+    # Pin an app so it stays in the pinned section.
 
     # Unpin an app.
     unpinApp @6 (appId :T.AppId) -> T.VoidResult;
+    # Remove an app from the pinned section.
 
     # Search apps by query, with relevance ranking.
     searchApps @7 (query :Text, filter :AppSearchFilter, pagination :T.Pagination)
                -> (results :List(AppSearchResult), total :UInt64);
+    # Search apps by text, ranked by relevance, paginated.
 
     # Get recent apps (ordered by last-used, most recent first).
     getRecentApps @8 (pagination :T.Pagination)
                   -> (apps :List(AppInfo), total :UInt64);
+    # List recently launched apps, most recent first, paginated.
 
     # Clear recent apps history.
     clearRecentApps @9 () -> T.VoidResult;
+    # Clear the recent-apps history. The apps themselves are untouched.
 
     # Subscribe to app index changes (installed, updated, uninstalled).
     subscribe @10 (filter :AppIndexSubscriptionFilter)
                -> (subscription :AppIndexSubscription);
+    # Stream app-index changes (installed, updated, uninstalled). Pull events with pull; end with cancel.
     pull @11 (maxEvents :UInt32) -> (events :List(AppIndexEvent));
+    # Read pending app-index events (installed, updated, uninstalled) from the subscription, up to maxEvents at a time. Empty means nothing is pending.
     cancel @12 (subscription :AppIndexSubscription) -> T.VoidResult;
+    # End an app-index subscription and release it. No further events are delivered on it.
 
     # Get aggregate statistics for the index.
     getStats @13 () -> (stats :AppIndexStats);
+    # Read aggregate index statistics (counts by state and source).
 
     # The capabilities this app declares, as the manifest states them. No
     # permission-string vocabulary of our own.
     listCapabilities @14 (appId :T.AppId, pagination :T.Pagination)
                      -> (requirements :List(M.CapabilityRequirement), total :UInt64);
+    # List the capabilities an app declares in its manifest, paginated.
 
     # Get apps that depend on a given package.
     getDependents @15 (packageId :T.PackageId, pagination :T.Pagination)
                   -> (apps :List(AppInfo), total :UInt64);
+    # List apps that depend on a given package, paginated.
 
     # Batch get multiple apps by ID. Bounded IN as well as out: batching
     # without pagination only moves the unboundedness.
     batchGet @16 (appIds :List(T.AppId), pagination :T.Pagination)
              -> (apps :List(AppInfo), total :UInt64);
+    # Read many apps by id in one call, paginated.
 }
 
 # ── Results ───────────────────────────────────────────────────

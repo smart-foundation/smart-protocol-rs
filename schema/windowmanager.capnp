@@ -94,116 +94,162 @@ interface WindowManagerSession {
 
     handshake @0 (request :HandshakeRequest)
                -> (response :HandshakeResponse);
+    # Exchange versions and capabilities with the window manager and learn what it supports. Call this first; do not call other methods until it succeeds.
 
     # -- Windows --
 
     listWindows @1 (filter :WindowFilter, pagination :T.Pagination)
                  -> (windows :List(Window), total :UInt64);
+    # List windows matching the filter, one page at a time. Use total to page through all of them.
 
     getWindow @2 (id :T.WindowId) -> (result :WindowResult);
+    # Read one window's current state by id. The result is an error if the id is unknown.
 
     getFocusedWindow @3 () -> (result :WindowResult);
+    # Read the window that currently has focus, if any.
 
     # -- Window Control --
 
     focusWindow     @4  (id :T.WindowId) -> (result :T.VoidResult);
+    # Give keyboard focus to a window, raising it if the policy allows. Fails if the window id is unknown.
     closeWindow     @5  (id :T.WindowId) -> (result :T.VoidResult);
+    # Ask a window to close. This is destructive: the window and its unsaved state are gone; the app may refuse if it has unsaved work.
     moveWindow      @6  (id :T.WindowId, x :Int32, y :Int32)
                      -> (result :T.VoidResult);
+    # Move a floating window to an x/y position. For tiled windows use tileWindows or setLayout instead.
     resizeWindow    @7  (id :T.WindowId, width :UInt32, height :UInt32)
                      -> (result :T.VoidResult);
+    # Resize a floating window to a width and height. For tiled windows use tileWindows or setLayout instead.
     moveResizeWindow @8 (id :T.WindowId, rect :T.Rect)
                      -> (result :T.VoidResult);
+    # Move and resize a floating window in one call. For tiled windows use tileWindows or setLayout instead.
     minimizeWindow  @9  (id :T.WindowId) -> (result :T.VoidResult);
+    # Minimize (iconify) a window. Restore it later with restoreWindow.
     restoreWindow   @10 (id :T.WindowId) -> (result :T.VoidResult);
+    # Restore a minimized window, or un-maximize or un-fullscreen it, back to its previous state.
     maximizeWindow  @11 (id :T.WindowId) -> (result :T.VoidResult);
+    # Maximize a window to fill its workspace area.
     toggleFullscreen @12 (id :T.WindowId, on :Bool)
                      -> (result :T.VoidResult);
+    # Put a window into fullscreen (on=true), or take it out (on=false).
     setAlwaysOnTop  @13 (id :T.WindowId, on :Bool)
                      -> (result :T.VoidResult);
+    # Keep a window above all others (on=true), or stop doing so (on=false).
     setSticky       @14 (id :T.WindowId, on :Bool)
                      -> (result :T.VoidResult);
+    # Pin a window to every workspace (on=true), or unpin it (on=false).
 
     # -- Snapping --
 
     snapWindow      @15 (id :T.WindowId, zone :SnapZone)
                      -> (result :T.VoidResult);
+    # Snap a window to a screen zone (half, corner, full). Use listSnapZones to see the zones an output offers.
     listSnapZones   @16 (output :T.OutputId, pagination :T.Pagination)
                      -> (zones :List(SnapZone), total :UInt64);
+    # List the snap zones available on an output, paginated.
     getUsableArea   @17 (output :T.OutputId) -> (area :T.Rect);
+    # Read the work area of an output: the rectangle not covered by panels or the dock.
 
     # -- Layout --
 
     tileWindows     @18 (request :TileRequest)
                      -> (result :T.VoidResult);
+    # Tile the windows of a workspace now, using the request's algorithm and gaps. This rearranges every tiled window there.
     setFocusPolicy  @19 (policy :FocusPolicyRequest)
                      -> (result :T.VoidResult);
+    # Change how focus follows the mouse and window activation (click-to-focus, sloppy, and so on).
 
     # -- Workspaces --
 
     listWorkspaces       @20 (pagination :T.Pagination)
                           -> (workspaces :List(WorkspaceInfo), total :UInt64);
+    # List all workspaces on all outputs, paginated.
     getWorkspace         @21 (id :T.WorkspaceId) -> (result :WorkspaceResult);
+    # Read one workspace's state by id. The result is an error if the id is unknown.
     switchWorkspace      @22 (id :T.WorkspaceId) -> (result :T.VoidResult);
+    # Switch to a workspace (virtual desktop) on its output.
     switchWorkspaceRelative @23 (direction :WorkspaceDirection)
                              -> (result :T.VoidResult);
+    # Switch to the next or previous workspace relative to the current one.
     createWorkspace      @24 (name :Text) -> (result :WorkspaceResult);
+    # Create a new workspace with the given name; the result carries its id.
     deleteWorkspace      @25 (id :T.WorkspaceId) -> (result :T.VoidResult);
+    # Delete a workspace. DESTRUCTIVE: its windows are moved or closed by the backend and the workspace cannot be brought back.
     moveWindowToWorkspace @26 (windowId :T.WindowId,
                                workspaceId :T.WorkspaceId)
                            -> (result :T.VoidResult);
+    # Move a window to another workspace. The window stays open; focus does not follow it.
     moveWindowToOutput   @27 (windowId :T.WindowId,
                               outputId :T.OutputId)
                           -> (result :T.VoidResult);
+    # Move a window to a different monitor (output).
 
     # -- Overview --
 
     showOverview    @28 () -> (result :T.VoidResult);
+    # Open the workspace/window overview. Interface only; window state does not change.
     hideOverview    @29 () -> (result :T.VoidResult);
+    # Close the overview if it is open.
     showDesktop     @30 () -> (result :T.VoidResult);
+    # Show the desktop by minimizing all windows. Restore them individually with restoreWindow.
 
     # -- Outputs (types imported from compositor.capnp) --
 
     listOutputs     @31 (pagination :T.Pagination)
                      -> (outputs :List(C.OutputInfo), total :UInt64);
+    # List all monitors (outputs), paginated.
     getOutput       @32 (id :T.OutputId) -> (result :OutputResult);
+    # Read one output's geometry and state by id. The result is an error if the id is unknown.
 
     # -- Events --
 
     subscribe       @33 (filter :WindowManagerEventFilter)
                      -> (stream :WindowManagerEventStream);
+    # Stream window-manager events (opened, closed, focused, layout changed) matching the filter.
 
     # -- Query --
 
     query           @34 (query :WindowManagerQuery, pagination :T.Pagination)
                      -> (result :WindowManagerQueryResult);
+    # Run a structured query over windows, workspaces and outputs when the list/get calls are not enough.
 
     # -- Multi-window layout --
 
     enterSplitScreen @35 (request :SplitScreenRequest) -> (result :T.VoidResult);
+    # Put a window into split-screen mode with the request's partner placement.
     exitSplitScreen  @36 (windowId :T.WindowId) -> (result :T.VoidResult);
+    # Take a window out of split-screen mode, restoring its previous placement.
     enterPip         @37 (request :PipRequest) -> (result :T.VoidResult);
+    # Put a window into picture-in-picture (always-on-top mini-player) mode.
     exitPip          @38 (windowId :T.WindowId) -> (result :T.VoidResult);
+    # Take a window out of picture-in-picture mode.
 
     # -- Thumbnails (task switcher) --
 
     getWindowThumbnail @39 (windowId :T.WindowId) -> (thumbnail :WindowThumbnail);
+    # Get a small preview image of a window, for task switchers and docks.
     listWindowThumbnails @40 (pagination :T.Pagination)
                           -> (thumbnails :List(WindowThumbnail), total :UInt64);
+    # List window thumbnails, paginated. Prefer getWindowThumbnail for one window.
 
     # -- Groups --
 
     createWindowGroup @41 (group :WindowGroup) -> (result :WindowGroupResult);
+    # Create a named group of windows that move and focus together.
     destroyWindowGroup @42 (groupId :T.WindowGroupId) -> (result :T.VoidResult);
+    # Dissolve a window group. The windows themselves stay open and keep working, just ungrouped.
 
     # -- Runtime layouts --
     # Select the layout algorithm for a workspace at runtime. `layout.id`
     # is an open token; `layoutChanged` events report the change.
     setLayout @43 (workspace :T.WorkspaceId, layout :LayoutSpec) -> (result :T.VoidResult);
+    # Assign a layout to a workspace so its windows follow that algorithm instead of floating. layout.id is an open token.
     # Read the layout currently assigned to a workspace.
     getLayout @44 (workspace :T.WorkspaceId) -> (layout :LayoutSpec);
+    # Read the layout currently assigned to a workspace.
     # List the layouts this backend offers, paginated.
     listLayouts @45 (pagination :T.Pagination) -> (layouts :List(LayoutDescriptor), total :UInt64);
+    # List the layouts this backend offers, paginated.
 }
 
 # ── Window ────────────────────────────────────────────────────

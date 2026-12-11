@@ -71,40 +71,56 @@ using import "capability.capnp".Capability;
 
 interface Speech {
     listen @0 (options :ListenOptions) -> (outcome :SpeechOutcome);
+    # Transcribe one utterance from the microphone using the listen options. The outcome is an error arm (not empty text) when nothing was heard or recognition failed.
     listenStream @1 (stream :SpeechAudioStream) -> (stream :ListenResultStream);
+    # Transcribe a supplied audio stream incrementally; pull results from the returned stream.
 
     speak @2 (text :Text, voiceId :T.SpeechVoiceId, options :SpeakOptions) -> (outcome :SpeechOutcome);
+    # Speak plain text aloud with the given voice. For markup use speakSsml; for a controllable stream use speakStream.
     # SSML is one external markup among several. A backend that does not
     # implement SSML MUST refuse this method with T.Error(unsupported)
     # rather than silently ignoring the markup — and a caller wanting an
     # encoding-agnostic path uses `speak` with a T.MimeType-tagged input.
     speakSsml @3 (ssml :Text, voiceId :T.SpeechVoiceId, options :SpeakOptions) -> (outcome :SpeechOutcome);
+    # Speak SSML markup with the given voice. A backend without SSML must refuse this rather than ignore the markup; use speak for plain text.
     # Each addresses the stream it controls, so a consumer can stop the
     # right one in a multi-stream system.
     stopSpeaking @4 (stream :SpeechStreamResult) -> T.VoidResult;
+    # Stop one speech stream started by speakStream. Other streams keep playing.
     pauseSpeaking @5 (stream :SpeechStreamResult) -> T.VoidResult;
+    # Pause a speech stream started by speakStream, keeping its position. Resume it with resumeSpeaking.
     resumeSpeaking @6 (stream :SpeechStreamResult) -> T.VoidResult;
+    # Resume a speech stream paused by pauseSpeaking.
 
     listVoices @7 (language :T.Language) -> (voices :List(Voice));
+    # List voices available for a language. Pass an empty language for all voices.
     getDefaultVoice @8 (type :VoiceType) -> (voice :Voice);
+    # Read the default voice for input (recognition) or output (synthesis).
     setDefaultVoice @9 (voiceId :T.SpeechVoiceId, type :VoiceType) -> T.VoidResult;
+    # Make a voice the default for input or output.
 
     hasSpeechToText @10 () -> (available :Bool);
+    # Ask whether speech-to-text is available on this system. Cheap check; prefer it over failing inside listen.
     hasTextToSpeech @11 () -> (available :Bool);
+    # Ask whether text-to-speech is available on this system. Cheap check; prefer it over failing inside speak.
 
     # -- Structured transcription --
     transcribeStructured @12 (stream :SpeechAudioStream, options :ListenOptions)
         -> (outcome :SpeechOutcome);
+    # Transcribe an audio stream into structured segments (words with timings) instead of plain text. Use listen for plain text.
 
     # -- Diarization-aware transcription --
     transcribeDiarized @13 (stream :SpeechAudioStream, options :DiarizationOptions)
         -> (outcome :SpeechOutcome);
+    # Transcribe an audio stream with speaker diarization: which speaker said each part.
 
     # -- Voice cloning --
     listClonedVoices @14 (pagination :T.Pagination) -> (voices :List(Voice), total :UInt32);
+    # List voices created by cloning, paginated. They appear alongside built-in voices in listVoices.
 
     # -- Audio format management --
     getAudioFormat @15 (stream :SpeechAudioStream) -> (format :SpeechAudioFormat);
+    # Read an audio stream's encoding, sample rate and channels before decoding it.
 
     # -- Real-time speech translation --
     # A distinct pipeline (audio in, audio out) whose text stage
@@ -112,51 +128,68 @@ interface Speech {
     # translation; the two contracts stay separate because their
     # payloads and lifecycles differ.
     translate @16 (request :SpeechTranslationRequest) -> (stream :SpeechTranslationStream);
+    # Translate speech to speech in the target language; pull translated segments from the result stream. Plain text translation is translation.capnp's job.
     getSupportedTranslationPairs @17 () -> (pairs :List(LanguagePair));
+    # List the language pairs speech translation supports. Check before calling translate.
 
     # -- Audit-9: listVoices with pagination --
     listVoicesPaginated @18 (language :T.Language, pagination :T.Pagination)
         -> (voices :List(Voice), total :UInt32);
+    # List voices for a language, paginated. Use when listVoices returns too many at once.
 
     # -- Audit-9: Speech-to-text alignment --
     alignText @19 (stream :SpeechAudioStream, text :Text) -> (outcome :SpeechOutcome);
+    # Align known text to an audio stream, returning a timing per word. Use when the transcript is already known.
 
     # -- Audit-9: Wake word detection --
     startWakeWordDetection @20 (config :WakeWordConfig) -> (subscription :WakeWordSubscription);
+    # Start listening for the wake word; events arrive on the returned subscription. Stop it with stopWakeWordDetection when done.
     stopWakeWordDetection @21 (subscription :WakeWordSubscription) -> T.VoidResult;
+    # Stop wake-word detection started by startWakeWordDetection and release the microphone.
 
     # -- Audit-9: Audio enhancement --
     setAudioEnhancement @22 (enhancement :AudioEnhancement) -> T.VoidResult;
+    # Set audio enhancement (noise suppression and the like) on or off, or its level.
     getAudioEnhancement @23 () -> (enhancement :AudioEnhancement);
+    # Read the current audio enhancement setting.
 
     # -- Audit-9: Speech emotion recognition --
     detectEmotion @24 (stream :SpeechAudioStream) -> (outcome :SpeechOutcome);
+    # Estimate the emotion in an audio stream. The outcome carries scores, not a transcript; use listen for words.
 
     # -- Audit-9: Speech synthesis streaming --
     speakStream @25 (text :Text, voiceId :T.SpeechVoiceId, options :SpeakOptions)
         -> (stream :SpeechStreamResult);
+    # Speak text as a controllable stream: the result names the stream you can pause, resume or stop. Use plain speak when you need no control.
 
     # -- Audit-9: Multi-speaker TTS --
     speakMultiSpeaker @26 (request :MultiSpeakerRequest) -> (outcome :SpeechOutcome);
+    # Speak a multi-speaker request, switching voices per part. Use speak for a single voice.
 
     # -- Audit-9: Codec negotiation --
     negotiateCodec @27 (request :CodecNegotiationRequest) -> (outcome :SpeechOutcome);
+    # Agree on an audio codec with the backend for a stream. Call before streaming audio whose format is not yet fixed.
 
     # -- Audit-9: Quality metrics --
     getQualityMetrics @28 (stream :SpeechAudioStream) -> (outcome :SpeechOutcome);
+    # Read quality metrics (loudness, clipping, signal-to-noise) for an audio stream.
 
     # -- Custom pronunciation --
     listPronunciationRules @29 (language :T.Language) -> (rules :List(PronunciationRule));
+    # List custom pronunciation rules for a language: how particular written words are spoken.
     removePronunciationRule @30 (word :Text, language :T.Language) -> T.VoidResult;
+    # Delete a custom pronunciation rule for a word. That word falls back to default pronunciation.
 
     # -- Gated once, at acquisition: voice cloning, global format and
     # -- global pronunciation state. Holding the reference IS the
     # -- authority; no method below takes an authority token.
     studio @31 (authority :Capability) -> (service :VoiceStudio);
+    # Acquire the voice-studio service (cloning, formats, pronunciation). Holding the reference IS the authority; no further token is passed.
 
     # Open a continuous conversation session (VAD start/end, partial/final,
     # wake, barge-in events) over one VoiceSession.
     openConversation @32 (config :ConversationConfig) -> (session :VoiceSession);
+    # Open a continuous conversation session: voice-activity endpoints, partial and final transcripts, wake and barge-in events.
 }
 
 # ── Privileged surface: obtained with a Capability ──────────────────────

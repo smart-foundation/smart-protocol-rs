@@ -1311,16 +1311,22 @@ const capReadAccessibility :Text = "readAccessibility";
 interface ShellRole {
     # Surface lifecycle events (mapped/unmapped/title/appId/size-request/damage), filtered.
     subscribeSurfaces @0 (filter :EventFilter) -> (stream :EventStream);
+    # Stream surface lifecycle events (mapped, unmapped, title, app id, size-request, damage), filtered.
     # Configure a surface's size and state; the shell decides, the compositor honours.
     configureSurface @1 (surface :T.SurfaceId, size :T.Vec2, state :SurfaceConfigureState) -> T.VoidResult;
+    # Set a surface's size and state. The shell decides; the compositor honours it.
     # Acquire the next frame for a surface: buffer + fence + damage.
     acquireFrame @2 (surface :T.SurfaceId) -> (frame :SurfaceFrame);
+    # Acquire the next frame for a surface: its buffer, fence and damage region.
     # Release a previously acquired frame buffer back to the surface.
     releaseFrame @3 (surface :T.SurfaceId, buffer :T.BufferId) -> T.VoidResult;
+    # Release a frame buffer previously acquired with acquireFrame.
     # Commit a whole scene (placements) in one path; the shell decides layout/animation.
     commitScene @4 (scene :SceneDescription) -> (result :T.VoidResult);
+    # Commit a whole scene (all placements) in one call. The shell decides layout and animation.
     # List surfaces on an output, paginated.
     listSurfaces @5 (output :T.OutputId, pagination :T.Pagination) -> (surfaces :List(SurfaceInfo), total :UInt64);
+    # List the surfaces on an output, paginated.
 }
 
 struct SurfaceConfigureState {
