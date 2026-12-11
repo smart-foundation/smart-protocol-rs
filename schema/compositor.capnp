@@ -1327,6 +1327,15 @@ interface ShellRole {
     # List surfaces on an output, paginated.
     listSurfaces @5 (output :T.OutputId, pagination :T.Pagination) -> (surfaces :List(SurfaceInfo), total :UInt64);
     # List the surfaces on an output, paginated.
+    # Submit (or replace) the shell's own chrome layer on an output: its
+    # menubar and dock are drawn ABOVE every client surface, at the
+    # given rectangle, respecting the image's alpha. The shell renders
+    # the chrome; the compositor only composites it. Layers are keyed
+    # by (output, z): a submission with the same key replaces the old
+    # one, and an empty pixel buffer removes the layer. This is the
+    # shell-to-compositor direction of the same ownership the session
+    # already states: the compositor is a service, the shell draws.
+    submitChromeLayer @6 (layer :ChromeLayer) -> (result :T.VoidResult);
 }
 
 struct SurfaceConfigureState {
@@ -1360,4 +1369,23 @@ struct Placement {
     cornerRadius @4 :T.CornerRadius;
     transform    @5 :T.SurfaceTransform;
     extensions   @6 :T.StringMap; # open; backend-declared keys
+}
+
+struct ChromeLayer {
+    output @0 :T.OutputId;
+    rect @1 :T.Rect;
+    # Tightly packed rows as rect-width * rect-height * bytes-per-pixel
+    # for `format`, first row first. The inline arm carries a strip;
+    # the buffer arm names a shared buffer for a full-screen layer.
+    # An empty payload removes the layer at (output, z).
+    pixels @2 :T.DataHandle;
+    format @3 :T.PixelFormat;
+    # Stacking among chrome layers. Every chrome layer is above every
+    # client surface.
+    z @4 :Int32;
+    # True where the pixels are fully opaque, so the compositor may
+    # skip alpha blending there. The image's alpha is honoured either
+    # way.
+    opaque @5 :Bool;
+    extensions @6 :T.StringMap; # open; backend-declared keys
 }
