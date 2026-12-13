@@ -3,7 +3,7 @@
 Generated [Cap'n Proto](https://capnproto.org) bindings for the **smart-protocol**
 contract — the one crate that carries the whole contract.
 
-The contract is the design: 89 schemas, 303 interfaces, one wire format, zero frozen
+The contract is the design: 89 schemas, 311 interfaces, 52,042 lines, one wire format, zero frozen
 nouns. This crate is the Rust view of it — not a second contract, not a subset, and
 not an implementation of anything. Clients and hosts depend on this crate and on
 nothing else; they never name each other.
