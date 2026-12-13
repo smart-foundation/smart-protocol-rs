@@ -1,4 +1,5 @@
 @0xa1b2c3d4e5f60100;
+# SPDX-License-Identifier: Busl-1.1
 
 using T = import "types.capnp";
 # calendar.capnp owns the recurrence vocabulary: its `Cal.RecurrenceFrequency`

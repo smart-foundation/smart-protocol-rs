@@ -1,4 +1,5 @@
 @0xa1b2c3d4e5f6003b;
+# SPDX-License-Identifier: Busl-1.1
 
 # ═══════════════════════════════════════════════════════════════════════
 # Init — userspace bootstrap and observable service lifecycle.

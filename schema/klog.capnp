@@ -1,4 +1,5 @@
 @0xa1b2c3d4e5f60045;
+# SPDX-License-Identifier: Busl-1.1
 
 # ═══════════════════════════════════════════════════════════════════════
 # KLog — the kernel's scribe: retention and delivery of kernel and

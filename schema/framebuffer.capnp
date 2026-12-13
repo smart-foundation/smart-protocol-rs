@@ -1,4 +1,5 @@
 @0xa1b2c3d4e5f60058;
+# SPDX-License-Identifier: Busl-1.1
 
 # ════════════════════════════════════════════════════════════════════════
 # Framebuffer - pixel-addressable display surface for drivers/kernel.

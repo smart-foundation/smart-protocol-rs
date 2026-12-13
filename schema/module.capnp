@@ -1,4 +1,5 @@
 @0xa1b2c3d4e5f6003e;
+# SPDX-License-Identifier: Busl-1.1
 
 # ═══════════════════════════════════════════════════════════════════════
 # Module - loadable extensions and plug-in contract

@@ -1,4 +1,5 @@
 @0xa1b2c3d4e5f60039;
+# SPDX-License-Identifier: Busl-1.1
 
 # ═══════════════════════════════════════════════════════════════════════
 # Kernel — the universal kernel boundary exposed to apps.

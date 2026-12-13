@@ -1,4 +1,5 @@
 @0xa1b2c3d4e5f60059;
+# SPDX-License-Identifier: Busl-1.1
 
 # ═══════════════════════════════════════════════════════════════════════
 # Access - device lock, authentication gates, session credentials,

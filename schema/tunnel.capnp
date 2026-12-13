@@ -1,4 +1,5 @@
 @0xa1b2c3d4e5f60035;
+# SPDX-License-Identifier: Busl-1.1
 
 # ═══════════════════════════════════════════════════════════════════════
 # Tunnel - a universal bidirectional async channel

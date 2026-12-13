@@ -1,4 +1,5 @@
 @0xa1b2c3d4e5f6000c;
+# SPDX-License-Identifier: Busl-1.1
 
 # ═══════════════════════════════════════════════════════════════════════
 # Accessibility - tree traversal, node inspection, action execution,

@@ -1,4 +1,5 @@
 @0xa1b2c3d4e5f6001a;
+# SPDX-License-Identifier: Busl-1.1
 
 # ═══════════════════════════════════════════════════════════════════════
 # AppIndex - application discovery, search, launch, and tracking.

@@ -1,4 +1,5 @@
 @0xa1b2c3d4e5f6000d;
+# SPDX-License-Identifier: Busl-1.1
 
 # ═══════════════════════════════════════════════════════════════════════
 # Session — the user session: lock, unlock, identity, idle, persistence.

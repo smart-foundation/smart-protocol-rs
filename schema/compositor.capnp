@@ -1,4 +1,5 @@
 @0xa1b2c3d4e5f60005;
+# SPDX-License-Identifier: Busl-1.1
 
 # ══════════════════════════════════════════════════════════════════════
 # Compositor — display composition and the ONE surface commit path.

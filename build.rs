@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Busl-1.1
 //! Feature-gated codegen driver for smart-protocol — the mechanical proof of
 //! charter law #2 (you pay only for what you enable) and the only reason a
 //! command's surface can be generated FROM the contract.

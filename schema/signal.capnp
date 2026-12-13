@@ -1,4 +1,5 @@
 @0xa1b2c3d4e5f60065;
+# SPDX-License-Identifier: Busl-1.1
 
 # ═══════════════════════════════════════════════════════════════════════
 # Signal — typed asynchronous notification of processes and threads.

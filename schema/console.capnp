@@ -1,4 +1,5 @@
 @0xa1b2c3d4e5f60044;
+# SPDX-License-Identifier: Busl-1.1
 
 # ═══════════════════════════════════════════════════════════════════════
 # Console — terminal I/O service.

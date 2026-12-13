@@ -1,4 +1,5 @@
 @0xa1b2c3d4e5f60051;
+# SPDX-License-Identifier: Busl-1.1
 
 # ═══════════════════════════════════════════════════════════════════════
 # Bluetooth - BR/EDR + LE dual-mode, GATT services, pairing flows

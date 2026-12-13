@@ -1,4 +1,5 @@
 @0xa1b2c3d4e5f6003a;
+# SPDX-License-Identifier: Busl-1.1
 
 # ═══════════════════════════════════════════════════════════════════════
 # Boot — the handoff from bootloader to OS, and OS to apps.

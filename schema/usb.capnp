@@ -1,4 +1,5 @@
 @0xa1b2c3d4e5f60027;
+# SPDX-License-Identifier: Busl-1.1
 
 # ═══════════════════════════════════════════════════════════════════════
 # USB — Universal Serial Bus device enumeration, control, and events.

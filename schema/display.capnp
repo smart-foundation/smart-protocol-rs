@@ -1,4 +1,5 @@
 @0xa1b2c3d4e5f60007;
+# SPDX-License-Identifier: Busl-1.1
 
 # ═══════════════════════════════════════════════════════════════════════
 # Display — video outputs, modes, HDR, DPMS, night-light, color profiles,

@@ -1,4 +1,5 @@
 @0xa1b2c3d4e5f6003d;
+# SPDX-License-Identifier: Busl-1.1
 
 # ═══════════════════════════════════════════════════════════════════════
 # Device — universal device-tree / hardware topology.

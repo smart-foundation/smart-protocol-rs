@@ -1,4 +1,5 @@
 @0xa1b2c3d4e5f60050;
+# SPDX-License-Identifier: Busl-1.1
 
 # ═══════════════════════════════════════════════════════════════════════
 # Sensor — physical sensor discovery, data streaming, batching, fusion.

@@ -1,4 +1,5 @@
 @0xa1b2c3d4e5f60041;
+# SPDX-License-Identifier: Busl-1.1
 
 # ═══════════════════════════════════════════════════════════════════════
 # Discovery — service registration and lookup.

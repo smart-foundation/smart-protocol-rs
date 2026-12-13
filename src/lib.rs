@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Busl-1.1
 #![cfg_attr(not(feature = "std"), no_std)]
 
 extern crate alloc;

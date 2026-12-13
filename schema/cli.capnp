@@ -1,4 +1,5 @@
 @0xa1b2c3d4e5f6001f;
+# SPDX-License-Identifier: Busl-1.1
 
 # ══════════════════════════════════════════════════════════════════════
 # CLI — command execution and command introspection for the `smart` shell.

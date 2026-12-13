@@ -1,4 +1,5 @@
 @0xa1b2c3d4e5f6001b;
+# SPDX-License-Identifier: Busl-1.1
 
 # ═══════════════════════════════════════════════════════════════════════
 # App - application lifecycle and information.

@@ -1,4 +1,5 @@
 @0xa1b2c3d4e5f60109;
+# SPDX-License-Identifier: Busl-1.1
 
 # ══════════════════════════════════════════════════════════════════════
 # AI — universal contract for intelligence: inference, models, tools,

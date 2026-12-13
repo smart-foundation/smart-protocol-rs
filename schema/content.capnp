@@ -1,4 +1,5 @@
 @0xa1b2c3d4e5f60055;
+# SPDX-License-Identifier: Busl-1.1
 
 # ═══════════════════════════════════════════════════════════════════════
 # Content — cross-app data sharing with relationships and versioning.

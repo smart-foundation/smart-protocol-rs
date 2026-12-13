@@ -1,4 +1,5 @@
 @0xa1b2c3d4e5f60021;
+# SPDX-License-Identifier: Busl-1.1
 
 # ═══════════════════════════════════════════════════════════════════════
 # Service — runtime observation of services declared in init.capnp.

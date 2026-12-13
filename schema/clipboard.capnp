@@ -1,4 +1,5 @@
 @0xa1b2c3d4e5f60012;
+# SPDX-License-Identifier: Busl-1.1
 
 # ═══════════════════════════════════════════════════════════════════════
 # Clipboard — system clipboard content, history, and change notification.

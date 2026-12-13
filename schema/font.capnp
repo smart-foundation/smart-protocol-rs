@@ -1,4 +1,5 @@
 @0xa1b2c3d4e5f6000a;
+# SPDX-License-Identifier: Busl-1.1
 
 # ══════════════════════════════════════════════════════════════════════
 # Font — font discovery, matching, loading, metrics, and lifecycle events.

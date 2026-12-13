@@ -1,4 +1,5 @@
 @0xa1b2c3d4e5f60034;
+# SPDX-License-Identifier: Busl-1.1
 
 # ═══════════════════════════════════════════════════════════════════════
 # Capability — the universal currency of authority

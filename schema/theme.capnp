@@ -1,4 +1,5 @@
 @0xa1b2c3d4e5f6000b;
+# SPDX-License-Identifier: Busl-1.1
 
 # ═══════════════════════════════════════════════════════════════════════
 # Theme — visual theme tokens, dark/light mode, motion, typography.

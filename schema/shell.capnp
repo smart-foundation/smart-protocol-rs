@@ -1,4 +1,5 @@
 @0xa1b2c3d4e5f60031;
+# SPDX-License-Identifier: Busl-1.1
 
 # ══════════════════════════════════════════════════════════════════════
 # Shell — desktop session surface: launcher, tray, portals, session control,

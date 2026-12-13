@@ -1,4 +1,5 @@
 @0xa1b2c3d4e5f6001c;
+# SPDX-License-Identifier: Busl-1.1
 
 # ═══════════════════════════════════════════════════════════════════════
 # Extension — extension (plug-in) lifecycle management.

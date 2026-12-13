@@ -14,8 +14,8 @@ nothing else; they never name each other.
 * **A feature is a schema family.** `schema-network` compiles the `network` family
   (and exactly the schemas it transitively imports). You pay only for what you
   enable: a client that speaks one family compiles one family.
-* **The contract is MIT OR Apache-2.0, your choice.** This crate carries the same
-  license as the contract it mirrors.
+* **Source available under BUSL-1.1.** This crate carries the same license
+  as the contract it mirrors; see [`LICENSE`](LICENSE).
 
 ## Status
 
@@ -132,7 +132,5 @@ This crate is generated from it and follows it.
 
 ## License
 
-MIT OR Apache-2.0, at your option.
-
-* [`LICENSE-MIT`](LICENSE-MIT)
-* [`LICENSE-APACHE`](LICENSE-APACHE)
+Source available under the Business Source License 1.1 (BUSL-1.1); see
+[`LICENSE`](LICENSE).

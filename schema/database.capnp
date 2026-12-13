@@ -1,4 +1,5 @@
 @0xa1b2c3d4e5f6002d;
+# SPDX-License-Identifier: Busl-1.1
 
 # ═══════════════════════════════════════════════════════════════════════
 # Database — key-value storage with namespacing, batching, and change feeds.

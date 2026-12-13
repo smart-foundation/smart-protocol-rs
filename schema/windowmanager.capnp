@@ -1,4 +1,5 @@
 @0xa1b2c3d4e5f60006;
+# SPDX-License-Identifier: Busl-1.1
 
 # ══════════════════════════════════════════════════════════════════════
 # Window Manager — window lifecycle, workspace management, layout, snapping.

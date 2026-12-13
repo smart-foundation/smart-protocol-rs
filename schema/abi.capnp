@@ -1,4 +1,5 @@
 @0xa1b2c3d4e5f60036;
+# SPDX-License-Identifier: Busl-1.1
 
 # ═══════════════════════════════════════════════════════════════════════
 # Abi — ABI declaration, compatibility reporting and negotiation.

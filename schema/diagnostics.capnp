@@ -1,4 +1,5 @@
 @0xa1b2c3d4e5f60101;
+# SPDX-License-Identifier: Busl-1.1
 
 # ═══════════════════════════════════════════════════════════════════════
 # Diagnostics — system health, metrics, crash dumps and profiles.
