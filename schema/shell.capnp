@@ -2,74 +2,57 @@
 # SPDX-License-Identifier: Busl-1.1
 
 # ══════════════════════════════════════════════════════════════════════
-# Shell — desktop session surface: launcher, tray, portals, session control,
-#         and the command interpreter.
+# Shell — the command interpreter and its gated door.
 #
-# TWO surfaces, deliberately, and they answer different questions:
+# WHAT THIS FILE CONTAINS NOW (post-A6, W1a):
 #
-#   ShellSession      (@0–@76) — WHAT IS ON SCREEN AND WHAT STATE THE SESSION IS
-#               IN. Launcher apps, notifications, clipboard, tray,
-#               audio/network/power/display state, search, settings,
-#               portals, session control, events, and — at @76 — the
-#               acquisition point for the interpreter. A compositor asks this.
+#   ShellRoot (@0) — the acquisition door: `sensitive @0
+#               (authority :Capability) -> (service :ShellService)`.
+#               A NEW root interface with a gated accessor, deliberately
+#               NOT ShellService promoted to first interface (see below).
 #
 #   ShellService (@0–@44) — HOW INPUT BECOMES EXECUTION. Execute, complete,
 #               history, aliases, variables, environment, jobs, undo,
 #               scripts, watchers, bookmarks, guided mode, natural-language
-#               interpretation. A REPL asks this.
+#               interpretation. A REPL asks this. Its types follow it.
 #
-# Merging them would produce one 113-method interface with no single audience,
-# which is the shape every schema in this repo has drifted toward.
+#   The modality constants (`modeText` etc. below) — open-token
+#               vocabulary for input modality, retained as constants.
 #
-# ── DELEGATION, NOT DUPLICATION ────────────────────────────────────────
+# ── WHAT WAS DELETED AND WHY (A6, W1a) ─────────────────────────────────
 #
-# The shell ORCHESTRATES; the canonical services OWN their data. Every
-# façade below takes and returns the canonical service's types, so there is
-# exactly one notification model, one clipboard model, one settings model and
-# one app taxonomy in the protocol:
+# `ShellSession` (@0–@76) and `ShellEventStream` are DELETED, with the
+# shell-local types only they referenced. That façade owned the
+# launcher's runtime view, notifications, clipboard, settings, the
+# tray, the portals, search, session control, the panel's one-frame
+# aggregate (`getAudioState`/`getNetworkState`/… and their local state
+# structs — all deleted, not retained), AI completion, voice/wake-word,
+# gestures, handoff, brief mode and context bubbles. Every capability
+# it carried has exactly one other home (PLAN §0.3.1); none is
+# duplicated here:
 #
-#   notifications  ->  notification.capnp  (channels, threads, attestation)
-#   clipboard      ->  clipboard.capnp     (history, pinning)
-#   settings       ->  settings.capnp      (domain+key, structured values)
-#   apps/catalog   ->  appindex.capnp      (one taxonomy, one icon type)
+#   notifications  ->  notification.capnp     settings  ->  settings.capnp
+#   clipboard      ->  clipboard.capnp        apps      ->  appindex.capnp
+#   tray           ->  tray.capnp (A20: types and verbs MOVED in the
+#                     same commit as this deletion, not copied)
+#   launcher/search->  appindex.capnp + system_search.capnp
+#   audio/network/bluetooth/display/power state -> their own services
+#   AI completion  ->  ai.capnp               voice     ->  speech.capnp
+#   portals        ->  files.capnp + theme.capnp behind shell surfaces
+#   interpreter    ->  ShellService (this file), behind ShellRoot
 #
-# The shell's METHOD SET and ORDINALS are preserved from the official draft:
-# every method that existed is still here, at its ordinal, and nothing was
-# renumbered. What changed is WHOSE TYPES the façades carry — shell-local
-# rival models (`Notification`, `Urgency`, `ClipboardEntry`,
-# `ClipboardContentType`, `ShellSettingValue`, `ShellSetting`,
-# `ApplicationCategory`) are gone, so there is one model per domain instead of
-# two that drift.
+# ── WHY ShellRoot IS A NEW ROOT, NOT ShellService PROMOTED ────────────
 #
-# WHICH METHOD OWNS WHAT (stated so no implementer has to guess)
-#   shell owns: the tray, portals (file/colour pickers, open-uri), the
-#     launcher's own runtime view of an app, session control, and the
-#     interpreter surface.
-#   notification.capnp owns: notification content, channels, DND.
-#   clipboard.capnp owns: clipboard content, history, pins.
-#   settings.capnp owns: every setting value.
-#   appindex.capnp owns: app catalog metadata, categories, icons.
-#   compositor.capnp owns: the session handshake, surfaces, capture.
-#   power.capnp owns: power state (imported, not copied).
+# validate.py treats a file's FIRST-declared interface as a
+# host-injected root. Promoting ShellService to first place would
+# lose the Capability gate. ShellRoot exists so the gate survives:
+# the interpreter is handed out only against an authority.
 #
-# WHAT WAS DELETED AND WHY
-#   The orphan type zoo that no method referenced: AR spatial shell, car
-#   split-screen zones, shell analytics, theming pipeline, multi-user
-#   profiles, plugin info, session persistence, notification grouping,
-#   command-history analytics, and the shell's own accessibility tree. Each
-#   was a contract for a feature with no caller; each would have been
-#   implemented differently by every backend. The gesture type was renamed
-#   `ShellGesture` to end its name collision with `types.capnp`.
-#
-# WHAT WAS NOT CHANGED, AND WHY
-#   The panel-state getters (`getAudioState`, `setAudioVolume`,
-#   `getNetworkState`, `getBluetoothState`, `getBrightness`, `setBrightness`,
-#   `getNightLight`) are RETAINED, together with their local state structs.
-#   They are the shell panel's one-frame aggregate view, and the services that
-#   own live audio/network/bluetooth/display state belong to other batches.
-#   The audit asked for these to be stripped to pure delegation; that is
-#   recorded as deferred work rather than done here, because doing it would
-#   mean importing three schemas this batch does not own.
+# Earlier history, for the record: this file once also declared the
+# façade above in the present tense, with panel getters retained and
+# every method at its original ordinal. That text described a file
+# that no longer exists after A6; it is replaced by the deletion
+# record above rather than kept as a description of live interfaces.
 # ══════════════════════════════════════════════════════════════════════
 
 using T = import "types.capnp";
@@ -83,600 +66,42 @@ using AI = import "appindex.capnp";
 using B = import "bluetooth.capnp";
 using import "capability.capnp".Capability;
 
-interface ShellSession {
 
-    struct HandshakeRequest {
-        applicationId   @0 :T.AppId;
-        applicationName @1 :Text;
-        version         @2 :T.Version;
-        protocolVersion @3 :T.Version;
-        capabilities    @4 :List(C.CapabilityRequest);
-        metadata        @5 :List(T.Meta);
-    
-    extensions @6 :T.StringMap; # open; backend-declared keys
-}
-
-    struct HandshakeResponse {
-        sessionId     @0 :T.SessionId;
-        agreedVersion @1 :T.Version;
-        granted       @2 :List(C.GrantedCapability);
-        denied        @3 :List(C.DeniedCapability);
-        shell         @4 :C.ServiceInfo;
-        result        @5 :C.HandshakeResult;
-    
-    extensions @6 :T.StringMap; # open; backend-declared keys
-}
-
-    handshake @0 (request :HandshakeRequest)
-               -> (response :HandshakeResponse);
-
-    # -- Launcher --
-
-    listApps    @1  (filter :AI.AppFilter)
-                 -> (apps :List(ApplicationEntry));
-    findApps    @2  (query :Text)
-                 -> (apps :List(ApplicationEntry));
-    startApp    @3  (applicationId :T.AppId, arguments :List(Text))
-                 -> (result :T.VoidResult);
-    stopApp     @4  (applicationId :T.AppId)
-                 -> (result :T.VoidResult);
-
-    # -- Notifications (façade over notification.capnp) --
-
-    listNotifications       @5  () -> (notifications :List(N.NotificationData));
-    dismissNotification     @6  (id :T.NotificationId)
-                              -> (result :T.VoidResult);
-    dismissAllNotifications @7  () -> (result :T.VoidResult);
-    invokeNotification      @8  (id :T.NotificationId, actionKey :Text)
-                              -> (result :T.VoidResult);
-    # Do Not Disturb is owned by notification.capnp (channels carry
-    # importance and bypassDnd). These read and write that one authority.
-    getDoNotDisturb         @9  () -> (enabled :Bool);
-    setDoNotDisturb         @10 (enabled :Bool) -> (result :T.VoidResult);
-    snoozeNotification      @11 (id :T.NotificationId, duration :T.Duration)
-                              -> (result :T.VoidResult);
-    sendNotification        @12 (notification :N.NotificationData)
-                              -> (result :N.ShowResult);
-
-    # -- Clipboard (façade over clipboard.capnp) --
-
-    getClipboard        @13 () -> (content :CB.ClipboardContent);
-    getClipboardHistory @14 (pagination :T.Pagination)
-                         -> (items :List(CB.ClipboardItem), total :UInt64);
-    setClipboard        @15 (content :CB.ClipboardContent)
-                         -> (result :T.VoidResult);
-    clearClipboard      @16 () -> (result :T.VoidResult);
-    pinClipboard        @17 (id :T.ClipboardId) -> (result :T.VoidResult);
-    unpinClipboard      @18 (id :T.ClipboardId) -> (result :T.VoidResult);
-    deleteClipboard     @19 (id :T.ClipboardId) -> (result :T.VoidResult);
-
-    # -- System Tray (shell-owned; nothing else models it) --
-
-    listTrayIcons       @20 () -> (icons :List(TrayIcon));
-    activateTrayIcon    @21 (id :T.TrayIconId) -> (result :T.VoidResult);
-
-    # -- System State (the shell panel's aggregated view) --
-
-    getAudioState       @22 () -> (state :ShellAudioState);
-    setAudioVolume      @23 (sink :Text, level :UInt8) -> (result :T.VoidResult);
-    setAudioMute        @24 (sink :Text, muted :Bool) -> (result :T.VoidResult);
-    getNetworkState     @25 () -> (state :NetworkState);
-    # PowerState is imported from power.capnp (canonical source).
-    getPowerState       @26 () -> (state :PowerState);
-    setPowerProfile     @27 (profile :Text) -> (result :T.VoidResult);
-    getBluetoothState   @28 () -> (state :ShellBluetoothState);
-    setBluetoothEnabled @29 (enabled :Bool) -> (result :T.VoidResult);
-
-    # -- Display --
-
-    getBrightness       @30 () -> (level :UInt8);
-    setBrightness       @31 (level :UInt8) -> (result :T.VoidResult);
-    # Night light temperature in Mirek (1000000 / color_temperature_kelvin).
-    # Lower values = warmer (more orange), higher = cooler (more blue).
-    getNightLight       @32 () -> (active :Bool, temperatureMirek :UInt16);
-    setNightLight       @33 (active :Bool, temperatureMirek :UInt16)
-                          -> (result :T.VoidResult);
-
-    # -- Search --
-
-    search              @34 (query :Text, pagination :T.Pagination)
-                          -> (results :List(ShellSearchResult), total :UInt64);
-
-    # -- ShellSession Management --
-
-    logoutSession       @35 () -> (result :T.VoidResult);
-    shutdownSession     @36 () -> (result :T.VoidResult);
-    rebootSession       @37 () -> (result :T.VoidResult);
-    suspendSession      @38 () -> (result :T.VoidResult);
-    hibernateSession    @39 () -> (result :T.VoidResult);
-    lockSession         @40 () -> (result :T.VoidResult);
-    canShutdownSession  @41 () -> (can :Bool);
-    canRebootSession    @42 () -> (can :Bool);
-    canSuspendSession   @43 () -> (can :Bool);
-    inhibitSleep        @44 (reason :Text) -> (handle :T.InhibitHandle);
-    uninhibitSleep      @45 (handle :T.InhibitHandle) -> (result :T.VoidResult);
-
-    # -- Portals (shell-owned) --
-
-    openFilePicker      @46 (filter :FilePickerFilter, allowMultiple :Bool)
-                          -> (files :List(PickedFile));
-    saveFilePicker      @47 (suggestedName :Text, filter :FilePickerFilter)
-                          -> (result :PickerResult);
-    openColorPicker     @48 (initialColor :T.Color) -> (result :PickerResult);
-    openUri             @49 (uri :T.Uri) -> (result :T.VoidResult);
-
-    # -- Settings (façade over settings.capnp) --
-    # Domain+key, because a domain-less key is a key collision with itself:
-    # the shell's old model could not address the same setting the store
-    # exposes.
-
-    getSetting          @50 (domain :Text, key :Text)
-                          -> (result :S.SettingResult);
-    setSetting          @51 (domain :Text, key :Text, value :S.SettingValue)
-                          -> (result :T.VoidResult);
-    listSettings        @52 (domain :Text, pagination :T.Pagination)
-                          -> (entries :List(S.SettingMapEntry), total :UInt64);
-
-    # -- Events --
-
-    subscribe           @53 (filter :ShellEventFilter)
-                          -> (stream :ShellEventStream);
-
-    # -- Query --
-
-    query               @54 (query :ShellQuery) -> (result :ShellQueryResult);
-
-    # -- Paginated Launcher --
-
-    listAppsPaginated   @55 (filter :AI.AppFilter, pagination :T.Pagination)
-                          -> (apps :List(ApplicationEntry), total :UInt64);
-    findAppsPaginated   @56 (query :Text, pagination :T.Pagination)
-                          -> (apps :List(ApplicationEntry), total :UInt64);
-
-    # -- Paginated Notifications --
-
-    listNotificationsPaginated @57 (pagination :T.Pagination)
-                          -> (notifications :List(N.NotificationData), total :UInt64);
-
-    # -- Paginated Clipboard History --
-
-    getClipboardHistoryPaginated @58 (pagination :T.Pagination)
-                          -> (items :List(CB.ClipboardItem), total :UInt64);
-
-    # -- Paginated Tray --
-
-    listTrayIconsPaginated @59 (pagination :T.Pagination)
-                          -> (icons :List(TrayIcon), total :UInt64);
-
-    # -- Paginated Search --
-
-    searchPaginated @60 (query :Text, pagination :T.Pagination)
-                          -> (results :List(ShellSearchResult), total :UInt64);
-
-    # -- Paginated Settings --
-
-    listSettingsPaginated @61 (filter :SettingsPageFilter, pagination :T.Pagination)
-                          -> (entries :List(S.SettingMapEntry), total :UInt64);
-
-    # ─── Multi-Modal ShellSession ───────────────────────────────────
-
-    # Get current session mode.
-    getSessionMode @62 () -> (mode :Text);
-
-    # Set session mode (text, voice, gesture, multiModal, brief).
-    setSessionMode @63 (mode :Text) -> (result :T.VoidResult);
-
-    # ─── AI-First Completion ───────────────────────────────────
-
-    # Get AI-powered semantic completions.
-    getAiCompletion @64 (request :AiCompletionRequest)
-                     -> (results :List(AiCompletionResult));
-
-    # ─── Cross-Device Handoff ──────────────────────────────────
-
-    # Handoff shell state to another device.
-    handoff @65 (request :HandoffRequest) -> (result :HandoffResult);
-
-    # ─── Voice Shell ───────────────────────────────────────────
-
-    # Process a spoken command (screenless devices).
-    processVoiceCommand @66 (audio :T.DataHandle, language :T.Language)
-                         -> (result :VoiceShellResult);
-
-    # Stream intermediate voice results.
-    processVoiceCommandStream @67 (audio :T.DataHandle, language :T.Language)
-                               -> (stream :VoiceShellResultStream);
-
-    # Subscribe to wake word detection.
-    subscribeWakeWord @68 () -> (subscription :ShellWakeWordSubscription);
-
-    # ─── Gesture Navigation ────────────────────────────────────
-
-    # Process a gesture command (AR/VR/watch/car).
-    processGesture @69 (event :ShellGesture) -> (result :ShellAction);
-
-    # ─── Brief Mode ────────────────────────────────────────────
-
-    # Execute a command in brief mode (returns description, not stream).
-    executeBrief @70 (command :Text) -> (result :BriefResult);
-
-    # ─── Accessibility ─────────────────────────────────────────
-    # The authoritative preference set is accessibility.capnp's
-    # AccessibilityPreferences; this is the shell's cached view of it.
-
-    # Get current accessibility mode.
-    getAccessibilityMode @71 () -> (mode :AccessibilityMode);
-
-    # Set accessibility mode.
-    setAccessibilityMode @72 (mode :AccessibilityMode)
-                          -> (result :T.VoidResult);
-
-    # ─── Context Bubbles ───────────────────────────────────────
-
-    # Show a context bubble (hover tooltip, quick action).
-    showContextBubble @73 (bubble :ContextBubble) -> T.VoidResult;
-
-    # Dismiss a context bubble.
-    dismissContextBubble @74 (bubbleId :UInt64) -> T.VoidResult;
-
-    # ─── Batch Event Pull ──────────────────────────────────────
-
-    # Pull multiple events at once (reduces IPC overhead).
-    pullBatch @75 (stream :ShellEventStream, maxEvents :UInt32)
-               -> (events :List(ShellEvent));
-
-    # ─── Command interpreter ──────────────────────────────────
-    # The second surface, acquired once. Holding `service` IS the authority to
-    # run commands: nothing inside `ShellService` checks a permission, and
-    # there is no per-command capability token to keep in sync. Discovery of
-    # what commands exist stays open through `cli.capnp`'s registry.
-
-    interpreter @76 (authority :Capability) -> (service :ShellService);
-}
-
-# ══════════════════════════════════════════════════════════════════════
-# LAUNCHER
-# ══════════════════════════════════════════════════════════════════════
-
-# The launcher's own runtime view: the catalog record plus what the shell
-# knows because it started it. Everything descriptive comes from
-# appindex.capnp, so an app's category, icon and version have ONE home.
-struct ApplicationEntry {
-    info        @0 :AI.AppInfo;
-    executable  @1 :Text;
-    terminal    @2 :Bool;
-    running     @3 :Bool;
-    processIds  @4 :List(T.ProcessId);
-    windowIds   @5 :List(T.WindowId);
-    desktopId   @6 :Text;
-    extensions @7 :T.StringMap; # open; backend-declared keys
-}
-
-# ══════════════════════════════════════════════════════════════════════
-# NOTIFICATIONS
-# Content, channels, DND and threading live in notification.capnp. This
-# file carries no notification model of its own.
-# ══════════════════════════════════════════════════════════════════════
-
-# ══════════════════════════════════════════════════════════════════════
-# CLIPBOARD
-# Content, history and pinning live in clipboard.capnp. This file carries
-# no clipboard model of its own.
-# ══════════════════════════════════════════════════════════════════════
-
-# ══════════════════════════════════════════════════════════════════════
-# SYSTEM TRAY
-# ══════════════════════════════════════════════════════════════════════
-
-struct TrayIcon {
-    id      @0 :T.TrayIconId;
-    title   @1 :Text;
-    iconName @2 :Text;
-    status  @3 :Text;
-    tooltip @4 :Text;
-    menu    @5 :List(TrayMenuItem);
-    extensions @6 :T.StringMap; # open; backend-declared keys
-}
-
-struct TrayMenuItem {
-    key      @0 :Text;
-    label    @1 :Text;
-    icon     @2 :Text;
-    enabled  @3 :Bool;
-    toggle   @4 :Bool;
-    checked  @5 :Bool;
-    children @6 :List(TrayMenuItem);
-    extensions @7 :T.StringMap; # open; backend-declared keys
-}
-
-# ══════════════════════════════════════════════════════════════════════
-# SYSTEM STATE
-# The panel's aggregated snapshot. Reading live values and subscribing to
-# changes belongs to the owning services (audio, network, bluetooth,
-# display, power); these getters exist so a panel can render one frame.
-# ══════════════════════════════════════════════════════════════════════
-
-struct ShellAudioState {
-    sinks   @0 :List(AudioSink);
-    sources @1 :List(AudioSource);
-    extensions @2 :T.StringMap; # open; backend-declared keys
-}
-
-struct AudioSink {
-    id     @0 :T.AudioDeviceId;
-    name   @1 :Text;
-    volume @2 :UInt8;
-    muted  @3 :Bool;
-    icon   @4 :Text;
-    extensions @5 :T.StringMap; # open; backend-declared keys
-}
-
-struct AudioSource {
-    id     @0 :T.AudioDeviceId;
-    name   @1 :Text;
-    volume @2 :UInt8;
-    muted  @3 :Bool;
-    icon   @4 :Text;
-    extensions @5 :T.StringMap; # open; backend-declared keys
-}
-
-struct NetworkState {
-    connected @0 :Bool;
-    type      @1 :Text;
-    ssid      @2 :Text;
-    signal    @3 :UInt8;
-    ipAddress @4 :T.IpAddress;
-    extensions @5 :T.StringMap; # open; backend-declared keys
-}
-
-struct ShellBluetoothState {
-    enabled @0 :Bool;
-    devices @1 :List(B.BluetoothDevice);
-    extensions @2 :T.StringMap; # open; backend-declared keys
-}
-
-
-# ══════════════════════════════════════════════════════════════════════
-# SEARCH
-# ══════════════════════════════════════════════════════════════════════
-
-struct ShellSearchResult {
-    id          @0 :Text;
-    name        @1 :Text;
-    description @2 :Text;
-    icon        @3 :T.DataHandle;
-    kind        @4 :Text;
-    action      @5 :ShellAction;
-    score       @6 :Float32;
-    extensions @7 :T.StringMap; # open; backend-declared keys
-}
-
-# ══════════════════════════════════════════════════════════════════════
-# PORTALS
-# ══════════════════════════════════════════════════════════════════════
-
-struct FilePickerFilter {
-    name       @0 :Text;
-    extensions @1 :List(Text);
-    mimeTypes  @2 :List(T.MimeType);
-    openExtensions @3 :T.StringMap; # open; backend-declared keys
-}
-
-struct PickedFile {
-    path     @0 :T.FilePath;
-    name     @1 :Text;
-    mimeType @2 :T.MimeType;
-    size     @3 :UInt64;
-    extensions @4 :T.StringMap; # open; backend-declared keys
-}
-
-# A portal is user-driven and cancellable; cancellation is a first-class
-# outcome, not an empty list.
-struct PickerResult {
-    union {
-        files     @0 :List(PickedFile);
-        path      @1 :T.FilePath;
-        color     @2 :T.Color;
-        cancelled @3 :Void;
-        error     @4 :T.Error;
-        unknown   @5 :Void;
-    }
-}
-
-# ══════════════════════════════════════════════════════════════════════
-# SETTINGS page filter (values live in settings.capnp)
-# ══════════════════════════════════════════════════════════════════════
-
-struct SettingsPageFilter {
-    domain @0 :Text;
-    prefix @1 :Text;
-    sinceVersion @2 :UInt64;
-    metadata @3 :T.StringMap;
-}
-
-# ══════════════════════════════════════════════════════════════════════
-# EVENTS
-# ══════════════════════════════════════════════════════════════════════
-
-interface ShellEventStream {
-    pull   @0 (maxEvents :UInt32) -> (events :List(ShellEvent));
-    cancel @1 () -> T.VoidResult;
-}
-
-struct ShellEventFilter {
-    kinds @0 :List(ShellEventKind);
-}
-
-enum ShellEventKind {
-    unknown @0;       # Backend could not determine
-    launcherEvents @1;
-    notificationEvents @2;
-    clipboardEvents @3;
-    trayEvents @4;
-    audioEvents @5;
-    networkEvents @6;
-    powerEvents @7;
-    searchEvents @8;
-    sessionEvents @9;
-    bluetoothEvents @10;
-    settingsEvents @11;
-    custom @12;
-}
-
-struct ShellEvent {
-    union {
-    appStarted             @0  :ApplicationEntry;
-    appStopped             @1  :ApplicationEntry;
-    appRegistered          @2  :ApplicationEntry;
-    appUnregistered        @3  :T.AppId;
-
-    notificationReceived   @4  :N.NotificationData;
-    notificationDismissed  @5  :T.NotificationId;
-    allNotificationsDismissed @6 :Void;
-    doNotDisturbChanged    @7  :Bool;
-
-    clipboardChanged       @8  :CB.ClipboardItem;
-    clipboardCleared       @9  :Void;
-
-    trayIconAdded          @10 :TrayIcon;
-    trayIconRemoved        @11 :T.TrayIconId;
-    trayIconChanged        @12 :TrayIcon;
-
-    audioStateChanged      @13 :ShellAudioState;
-    networkStateChanged    @14 :NetworkState;
-    powerStateChanged      @15 :PowerState;
-    bluetoothStateChanged  @16 :ShellBluetoothState;
-
-    searchResults          @17 :List(ShellSearchResult);
-
-    sessionLocking         @18 :Void;
-    sessionLocked          @19 :Void;
-    sessionUnlocked        @20 :Void;
-    shutdownImminent       @21 :T.Duration;
-
-    settingChanged         @22 :S.SettingChange;
-
-    unknown                @23 :T.UnknownEvent;
-    }
-}
-
-# ══════════════════════════════════════════════════════════════════════
-# QUERY
-# ══════════════════════════════════════════════════════════════════════
-
-struct ShellQuery {
-    union {
-        appById           @0 :T.AppId;
-        appsByCategory    @1 :Text;
-        runningApps       @2 :Void;
-        favoriteApps      @3 :Void;
-        shellCapabilities @4 :Void;
-        custom            @5 :C.CustomQuery;
-        unknown           @6 :Void;
-    }
-}
-
-struct ShellQueryResult {
-    union {
-        app          @0 :ApplicationEntry;
-        apps         @1 :List(ApplicationEntry);
-        capabilities @2 :List(Text);
-        custom       @3 :List(T.Meta);
-        notFound     @4 :Void;
-        unknown      @5 :Void;
-    }
-}
-
-# ══════════════════════════════════════════════════════════════════════
-# MULTI-MODAL SESSION, COMPLETION, HANDOFF, VOICE, GESTURE, BRIEF
-# ══════════════════════════════════════════════════════════════════════
-
-# Input modality — an open token. "Which device am I talking to" is answered
-# with today's spellings published as conformance constants below; a future
-# modality needs no ordinal.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+# DELETED SECTIONS (A6, W1a) — nothing in this span describes a live
+# interface in this file.
+#
+# The launcher runtime view, notifications, clipboard, tray, panel
+# system-state aggregate, search, portals, settings filter, events,
+# query, and the multi-modal/handoff/voice/gesture/brief sections
+# that stood here belonged to the deleted ShellSession façade. Their
+# homes are recorded in the file header (notification.capnp,
+# clipboard.capnp, tray.capnp, appindex.capnp, settings.capnp, the
+# audio/network/bluetooth/display/power services, ai.capnp,
+# speech.capnp, files.capnp/theme.capnp). The launcher type that
+# stood here is deleted with its section: the launcher's runtime
+# view is composed by the shell from appindex.capnp (catalog) and
+# windowmanager.capnp (running windows), not declared in this file.
+# ══════════════════════════════════════════════════════════════════════════════════════════════════
+
+# Input modality vocabulary, retained as constants (the interface that
+# carried the modality was deleted with the façade; the spellings
+# remain the open tokens a future modality needs no ordinal for).
 const modeText       :Text = "text";
 const modeVoice      :Text = "voice";
 const modeGesture    :Text = "gesture";
 const modeMultiModal :Text = "multiModal";
 const modeBrief      :Text = "brief";
 
-struct AiCompletionRequest {
-    partialInput @0 :Text;
-    context      @1 :AiCompletionContext;
-    maxResults   @2 :UInt32;
-    extensions @3 :T.StringMap; # open; backend-declared keys
-}
 
-struct AiCompletionContext {
-    recentCommands @0 :List(Text);
-    currentApp     @1 :T.AppId;
-    timeOfDay      @2 :T.Timestamp;
-    mode           @3 :Text;
-    extensions @4 :T.StringMap; # open; backend-declared keys
-}
 
-struct AiCompletionResult {
-    suggestion    @0 :Text;
-    description   @1 :Text;
-    confidence    @2 :Float32;
-    action        @3 :ShellAction;
-    source        @4 :Text;
-    extensions @5 :T.StringMap; # open; backend-declared keys
-}
 
-struct ShellAction {
-    union {
-        appLaunch    @0 :T.AppId;
-        shellCommand @1 :Text;
-        uriOpen      @2 :T.Uri;
-        settingChange @3 :S.SettingChange;
-        custom       @4 :T.StringMap;
-        unknown      @5 :Void;
-    }
-}
 
-struct HandoffRequest {
-    sourceDevice  @0 :Text;
-    targetDevice  @1 :Text;
-    sessionId     @2 :T.SessionId;
-    transferData  @3 :HandoffData;
-    extensions @4 :T.StringMap; # open; backend-declared keys
-}
 
-struct HandoffData {
-    runningApps   @0 :List(T.AppId);
-    clipboard     @1 :CB.ClipboardItem;
-    searchContext @2 :Text;
-    settingsDomain @3 :Text;
-    extensions @4 :T.StringMap; # open; backend-declared keys
-}
 
-struct HandoffResult {
-    union {
-        accepted  @0 :Void;
-        rejected  @1 :T.Error;
-        unknown   @2 :Void;
-    }
-}
 
-struct VoiceShellResult {
-    recognizedText @0 :Text;
-    confidence     @1 :Float32;
-    action         @2 :ShellAction;
-    spokenResponse @3 :Text;
-    audioResponse  @4 :T.DataHandle;
-    extensions @5 :T.StringMap; # open; backend-declared keys
-}
 
-interface VoiceShellResultStream {
-    pull @0 () -> (result :VoiceShellResult, done :Bool);
-    cancel @1 () -> T.VoidResult;
-}
 
-interface ShellWakeWordSubscription {
-    pull @0 () -> (detected :Bool, confidence :Float32);
-    cancel @1 () -> T.VoidResult;
-}
 
 # Renamed from `GestureEvent`, which collided with input.capnp's
 # `GestureEvent` and with a `types.capnp` shadow of it (both the shadow and
@@ -684,75 +109,47 @@ interface ShellWakeWordSubscription {
 # 2026-10-10 integration pass as an unconsumed eternal type, leaving
 # input.capnp's live shape as the one gesture event in the tree). This one
 # names a shell navigation command; the shared type names a raw input gesture.
-struct ShellGesture {
-    command     @0 :Text;
-    position    @1 :T.Vec2;
-    velocity    @2 :T.Vec2;
-    timestamp   @3 :T.Timestamp;
-    source      @4 :Text;
-    metadata @5 :T.StringMap;
-}
 
-struct BriefResult {
-    summary     @0 :Text;
-    icon        @1 :T.DataHandle;
-    action      @2 :ShellAction;
-    confidence  @3 :Float32;
-    extensions @4 :T.StringMap; # open; backend-declared keys
-}
 
-struct AccessibilityMode {
-    screenReader     @0 :Bool;
-    highContrast     @1 :Bool;
-    largeText        @2 :Bool;
-    magnification    @3 :Float32;
-    captions         @4 :Bool;
-    reducedMotion    @5 :Bool;
-    stickyKeys       @6 :Bool;
-}
 
-struct ContextBubble {
-    id            @0 :UInt64;
-    anchorSurface @1 :T.SurfaceId;
-    position      @2 :T.Vec2i;
-    content       @3 :BubbleContent;
-    lifetime      @4 :T.Duration;
-    interactive   @5 :Bool;
-    extensions @6 :T.StringMap; # open; backend-declared keys
-}
 
-struct BubbleContent {
-    union {
-        text        @0 :Text;
-        richText    @1 :T.DataHandle;
-        image       @2 :T.DataHandle;
-        appPreview  @3 :T.AppId;
-        custom      @4 :T.StringMap;
-        unknown     @5 :Void;
-    }
+
+# ══════════════════════════════════════════════════════════════════════
+# A6 (W1a): ShellSession + ShellEventStream deleted. The interpreter
+# (ShellService) keeps its own door: this NEW root interface with a gated
+# accessor. It is deliberately NOT ShellService promoted to first
+# interface — validate.py treats a file's first-declared interface as a
+# host-injected root, which would lose the Capability gate below.
+# ══════════════════════════════════════════════════════════════════════
+
+interface ShellRoot {
+    sensitive @0 (authority :Capability) -> (service :ShellService);
 }
 
 # ══════════════════════════════════════════════════════════════════════
 # SHELL SERVICE — the command interpreter surface
 #
-# Imported from the working tree's live design. It is a SECOND interface,
-# not a second draft: `Session` answers "what is on screen and what state is
-# the session in", `ShellService` answers "run this and tell me what
-# happened".
+# `ShellService` answers "run this and tell me what happened". It is
+# reached only through the ShellRoot gate above. (The former second
+# interface that answered "what is on screen" was the deleted
+# ShellSession façade; its capabilities now live in their own
+# families — see the file header.)
 #
 # Two mode axes, deliberately distinct:
-#   ShellSession.getSessionMode  (@62/@63) — INPUT MODALITY. How the user
-#       communicates: text, voice, gesture, combined. "Which device am I?"
+#   Input modality (the deleted façade's getSessionMode; the modeText
+#       constants above survive as vocabulary) — INPUT MODALITY. How
+#       the user communicates: text, voice, gesture, combined.
 #   ShellConfig.mode        (below) — EXECUTION MODE. How the interpreter
 #       runs: interactive, script, batch, guided. "How is this input run?"
 #
-# DELIBERATELY OMITTED from the interpreter surface, because `Session`
-# already owns them and two answers to one question is a fork:
-#   getPrompt/setPrompt — a prompt is a setting; ShellSession.getSetting reads it.
-#   saveSnapshot/restoreSnapshot/listSnapshots/deleteSnapshots — ShellSession owns
-#       session state; nothing in the protocol persists interpreter state.
-#   clipboard/notification/Bluetooth/voice/wake-word/gesture methods — those
-#       are ShellSession concerns.
+# DELIBERATELY OMITTED from the interpreter surface, because another
+# family owns each and two answers to one question is a fork:
+#   getPrompt/setPrompt — a prompt is a setting (settings.capnp).
+#   saveSnapshot/restoreSnapshot/listSnapshots/deleteSnapshots — nothing
+#       in the protocol persists interpreter state.
+#   clipboard/notification/Bluetooth/voice/wake-word/gesture methods —
+#       clipboard.capnp / notification.capnp / bluetooth.capnp /
+#       speech.capnp respectively.
 #
 # ONE DEVIATION from the imported design, recorded deliberately: `format` is
 # a `T.MimeType` rather than a local `OutputFormat` enum. A closed enum of
@@ -793,10 +190,10 @@ interface ShellService {
 
     # ── History ─────────────────────────────────────────────────────────
     #
-    # Distinct from ShellSession's analytics surface, which answers "which
+    # Distinct from any analytics surface, which answers "which
     # commands do I use most often". This answers "what did I run, in what
-    # order, and what happened" — per-invocation detail the analytics type
-    # deliberately drops.
+    # order, and what happened" — per-invocation detail an analytics type
+    # would deliberately drop.
 
     getHistory @9 (filter :HistoryFilter, pagination :T.Pagination)
                -> (entries :List(HistoryEntry), total :UInt64);
@@ -876,8 +273,8 @@ interface ShellService {
 
 # ── Interpreter state and configuration ────────────────────────────────
 
-# Execution mode. NOT the same axis as ShellSession's input modality — see the
-# file header.
+# Execution mode. NOT the same axis as input modality (the constants
+# above) — see the file header.
 enum ShellMode {
     # Absent means the backend decides; it must never silently mean a
     # specific paradigm value.
@@ -919,8 +316,8 @@ struct ShellConfig {
     mode @0 :ShellMode;
     theme @1 :ShellTheme;
     historySize @2 :UInt32;
-    # Initial prompt configuration. At runtime the prompt is a shell setting
-    # and is read/written through ShellSession.getSetting/setSetting (@50/@51).
+    # Initial prompt configuration. At runtime the prompt is a setting
+    # (settings.capnp owns every setting value).
     prompt @3 :PromptConfig;
     aiAssistEnabled @4 :Bool;
     # Ask confirmation for destructive operations.
@@ -938,13 +335,13 @@ struct ShellConfig {
 }
 
 # The interpreter session RECORD — the state a `ShellService.start` hands
-# back. Named `ShellSessionInfo` because this file also declares
-# `interface ShellSession` (the launcher/panel session service), and the two
-# shared the bare name `Session` until the 2026-10-10 integration pass:
-# one is a service you call, the other is a record describing a session you
-# hold. Same-file name collisions are the defect E12 exists to stop, and a
-# name that has to be disambiguated by which declaration you happen to be
-# looking at is not disambiguated.
+# back. Named `ShellSessionInfo` (not bare `Session`): historically this
+# file also declared a session *service* beside this record, and the two
+# shared the bare name until the 2026-10-10 integration pass. That
+# service was deleted by A6 (above); the record keeps the disambiguated
+# name, because same-file name collisions are the defect E12 exists to
+# stop and a name that has to be disambiguated by which declaration you
+# happen to be looking at is not disambiguated.
 struct ShellSessionInfo {
     sessionId @0 :T.SessionId;
     config @1 :ShellConfig;
