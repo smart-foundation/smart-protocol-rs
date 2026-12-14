@@ -536,6 +536,11 @@ struct SurfaceInfo {
     # A1 (W1a): the xdg_toplevel title/app id the compositor received.
     title @8 :Text;
     appId @9 :T.AppId;
+    # A23 (W1b): the layer the client set via setSurfaceHints (the
+    # client-window band for a surface that never set one). The WM
+    # reads it to tell client windows from shell surfaces; it is
+    # never inferred from the kind string.
+    layer @10 :SurfaceLayer;
 }
 
 # ── Cursor ────────────────────────────────────────────────────
