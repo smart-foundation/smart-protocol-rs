@@ -124,6 +124,8 @@ struct HotkeyRequest {
     modifiers   @1 :T.ModifierState;
     description @2 :Text;
     extensions @3 :T.StringMap; # open; backend-declared keys
+    # A3 (W1a): the binding this combination is registered under (open token).
+    bindingId @4 :Text;
 }
 
 struct CustomCapability {
@@ -175,6 +177,11 @@ enum DenialReason {
 #             interface (attachBuffer, getSurfaceState, getFrameMetrics,
 #             capture, listLayers, setSurfaceOrder, raiseSurface,
 #             lowerSurface, inhibitOutput, uninhibitOutput)
+#   @39        respondDrag               new (A4, W1a). shellRole still
+#             occupies @38 here; A5 deletes it in its own commit, after
+#             which respondDrag takes @38 (renumbering recorded there)
+#   CompositorEvent: hotkeyTriggered @42 inserted before unknown
+#             (unknown @43 was @42) (A3, W1a)
 #   deleted    createDisplayZone, setSurfaceAccessControl, getHealthCheck,
 #             saveState/restoreState, setRemoteAccess,
 #             get/setResourceLimits, add/removeKeyframe, playAnimation,
@@ -325,6 +332,13 @@ interface CompositorSession {
     # the Capability presented once at acquisition; holding the returned
     # ShellRole reference is the authority for every call below.
     shellRole @38 (authority :Capability) -> (service :ShellRole);
+
+    # ── Drag response (A4, W1a) ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────═
+    # The target answers the offer (accept/refuse/choose). Payload still
+    # travels by reference (DragData.payload is a T.DataHandle).
+    respondDrag @39 (session :T.DragSessionId, surface :T.SurfaceId,
+                     action :DragAction, mimeType :T.MimeType)
+                    -> (result :T.VoidResult);
 }
 
 # ── CompositorSession types ─────────────────────────────────────────────
@@ -528,6 +542,9 @@ struct SurfaceInfo {
     output    @5 :T.OutputId;
     metadata  @6 :List(T.Meta);
     extensions @7 :T.StringMap; # open; backend-declared keys
+    # A1 (W1a): the xdg_toplevel title/app id the compositor received.
+    title @8 :Text;
+    appId @9 :T.AppId;
 }
 
 # ── Cursor ────────────────────────────────────────────────────
@@ -851,6 +868,10 @@ struct OutputInfo {
     enabled                   @11 :Bool;
     modes                     @12 :List(OutputMode);
     extensions @13 :T.StringMap; # open; backend-declared keys
+    # A2 (W1a): the work area — this output minus what panels/dock reserve
+    # via exclusiveZone. Derived by the compositor, published here; the WM
+    # reads it, never recomputes it.
+    workArea @14 :T.Rect;
 }
 
 struct OutputMode {
@@ -959,11 +980,22 @@ struct CompositorEvent {
 
     accessibilityTreeChanged @41 :AccessibilityTreeChangedEvent;
 
-    unknown                @42 :T.UnknownEvent;
+    # A3 (W1a): a registered global-hotkey combination fired. The
+    # compositor matches the combination and publishes the binding id;
+    # the shell decides what the combination means.
+    hotkeyTriggered        @42 :HotkeyTriggeredEvent;
+
+    unknown                @43 :T.UnknownEvent;
     }
 }
 
 # ── Event details ─────────────────────────────────────────────
+
+struct HotkeyTriggeredEvent {
+    bindingId @0 :Text;
+    timestamp @1 :T.Timestamp;
+    extensions @2 :T.StringMap; # open; backend-declared keys
+}
 
 struct SurfaceGeometryEvent {
     surfaceId @0 :T.SurfaceId;
