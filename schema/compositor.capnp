@@ -177,12 +177,10 @@ enum DenialReason {
 #             interface (attachBuffer, getSurfaceState, getFrameMetrics,
 #             capture, listLayers, setSurfaceOrder, raiseSurface,
 #             lowerSurface, inhibitOutput, uninhibitOutput)
-#   @39        respondDrag               new (A4, W1a). shellRole still
-#             occupies @38 here; A5 deletes it in its own commit, after
-#             which respondDrag takes @38 (renumbering recorded there)
+#   @38        respondDrag               was shellRole @38 (A4/A5, W1a)
 #   CompositorEvent: hotkeyTriggered @42 inserted before unknown
 #             (unknown @43 was @42) (A3, W1a)
-#   deleted    createDisplayZone, setSurfaceAccessControl, getHealthCheck,
+#   deleted    ShellRole + shellRole @38 (A5, W1a), createDisplayZone, setSurfaceAccessControl, getHealthCheck,
 #             saveState/restoreState, setRemoteAccess,
 #             get/setResourceLimits, add/removeKeyframe, playAnimation,
 #             acquireDrmKeys/releaseDrmKeys, subscribeLiveRegionChanges,
@@ -326,17 +324,10 @@ interface CompositorSession {
                    -> (handle :T.InhibitHandle);
     uninhibitOutput @37 (handle :T.InhibitHandle) -> (result :T.VoidResult);
 
-    # ── Shell role ────────────────────────────────────────────
-    # The privileged shell/WM role: lifecycle, frame acquisition and
-    # scene commits for the component that draws windows. Authority is
-    # the Capability presented once at acquisition; holding the returned
-    # ShellRole reference is the authority for every call below.
-    shellRole @38 (authority :Capability) -> (service :ShellRole);
-
-    # ── Drag response (A4, W1a) ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────═
+    # ── Drag response (A4, W1a) ───────────────────────────────
     # The target answers the offer (accept/refuse/choose). Payload still
     # travels by reference (DragData.payload is a T.DataHandle).
-    respondDrag @39 (session :T.DragSessionId, surface :T.SurfaceId,
+    respondDrag @38 (session :T.DragSessionId, surface :T.SurfaceId,
                      action :DragAction, mimeType :T.MimeType)
                     -> (result :T.VoidResult);
 }
@@ -1335,169 +1326,22 @@ const capStartDrag         :Text = "startDrag";
 const capReadTheme         :Text = "readTheme";
 const capReadAccessibility :Text = "readAccessibility";
 
-# ── Shell role (privileged) ──────────────────────────────────
-# The privileged shell role, obtained through `shellRole @38` once a
-# Capability is presented. The shell decides layout and animation; the
-# compositor owns presentation. Surface lifecycle arrives on the same
-# bounded, cancellable EventStream every other subscription uses.
+# ── A5 (W1a): ShellRole deleted ───────────────────────────────
+# The privileged pixel role (ShellRole + ChromeLayer/ChromeTile/
+# ChromeInput/ChromeEvent/ChromePointer/SurfaceFrame and the types only
+# they referenced: ChromeKey, SurfaceConfigureState, SceneDescription,
+# Placement) is deleted. The shell is an ordinary client: surfaces with
+# hints, attachBuffer/commit, per-surface input on subscribe.
 
-interface ShellRole {
-    # Surface lifecycle events (mapped/unmapped/title/appId/size-request/damage), filtered.
-    subscribeSurfaces @0 (filter :EventFilter) -> (stream :EventStream);
-    # Stream surface lifecycle events (mapped, unmapped, title, app id, size-request, damage), filtered.
-    # Configure a surface's size and state; the shell decides, the compositor honours.
-    configureSurface @1 (surface :T.SurfaceId, size :T.Vec2, state :SurfaceConfigureState) -> T.VoidResult;
-    # Set a surface's size and state. The shell decides; the compositor honours it.
-    # Acquire the next frame for a surface: buffer + fence + damage.
-    acquireFrame @2 (surface :T.SurfaceId) -> (frame :SurfaceFrame);
-    # Acquire the next frame for a surface: its buffer, fence and damage region.
-    # Release a previously acquired frame buffer back to the surface.
-    releaseFrame @3 (surface :T.SurfaceId, buffer :T.BufferId) -> T.VoidResult;
-    # Release a frame buffer previously acquired with acquireFrame.
-    # Commit a whole scene (placements) in one path; the shell decides layout/animation.
-    commitScene @4 (scene :SceneDescription) -> (result :T.VoidResult);
-    # Commit a whole scene (all placements) in one call. The shell decides layout and animation.
-    # List surfaces on an output, paginated.
-    listSurfaces @5 (output :T.OutputId, pagination :T.Pagination) -> (surfaces :List(SurfaceInfo), total :UInt64);
-    # List the surfaces on an output, paginated.
-    # Submit (or replace) the shell's own chrome layer on an output: its
-    # menubar and dock are drawn ABOVE every client surface, at the
-    # given rectangle, respecting the image's alpha. The shell renders
-    # the chrome; the compositor only composites it. Layers are keyed
-    # by (output, z): a submission with the same key replaces the old
-    # one, and an empty pixel buffer removes the layer. This is the
-    # shell-to-compositor direction of the same ownership the session
-    # already states: the compositor is a service, the shell draws.
-    submitChromeLayer @6 (layer :ChromeLayer) -> (result :T.VoidResult);
-    # The last press on the chrome layer, with the tile it landed on.
-    # The shell polls it; the compositor keeps the last press and its
-    # serial, so a new press is told from the one already handled.
-    pollChromeInput @7 () -> (input :ChromeInput);
-    # Poll the next event on the chrome layer's unified event
-    # channel: presses, keys (while the shell holds keyboard
-    # focus) and pointer motion over the layer, in arrival order.
-    # `none` means nothing is pending right now. This is the
-    # shell's input direction of the same channel `submitChromeLayer`
-    # draws on: the shell renders, the compositor reports.
-    pollChromeEvent @8 () -> (event :ChromeEvent);
-    # Give (or release) keyboard focus to the shell's chrome layer.
-    # While held, key events are reported on the chrome channel
-    # instead of reaching the focused client; client keyboard
-    # focus is cleared and restored on release.
-    setChromeKeyboardFocus @9 (focused :Bool) -> (result :T.VoidResult);
-}
 
-struct ChromeEvent {
-    union {
-        # Nothing pending.
-        none @0 :Void;
-        # A press on the chrome layer (same record as pollChromeInput).
-        press @1 :ChromeInput;
-        # A key event, delivered while the shell holds keyboard focus.
-        key @2 :ChromeKey;
-        # Pointer motion over the chrome layer (position changes only).
-        pointer @3 :ChromePointer;
-    }
-}
 
-struct ChromeKey {
-    # The XKB keysym of the key (e.g. 0xff0d Return, 0xff08 BackSpace).
-    keysym @0 :UInt32;
-    # True for a press, false for a release.
-    pressed @1 :Bool;
-    # The text the key produces under the current keymap/modifiers
-    # (empty for non-printable keys).
-    text @2 :Text;
-    # Modifier mask at the time of the event (shift/ctrl/alt/super...).
-    modifiers @3 :UInt32;
-}
 
-struct ChromePointer {
-    # Pointer position in output coordinates.
-    x @0 :Int32;
-    y @1 :Int32;
-}
 
-struct SurfaceConfigureState {
-    mapped     @0 :Bool;
-    focused    @1 :Bool;
-    visible    @2 :Bool;
-    opacity    @3 :Float32;
-    extensions @4 :T.StringMap; # open; backend-declared keys
-}
 
-struct SurfaceFrame {
-    surface    @0 :T.SurfaceId;
-    buffer     @1 :T.BufferId;
-    fence      @2 :T.FenceHandle;
-    damage     @3 :T.Region;
-    frameId    @4 :UInt64;
-    extensions @5 :T.StringMap; # open; backend-declared keys
-}
 
-struct SceneDescription {
-    placements @0 :List(Placement);
-    output     @1 :T.OutputId;
-    extensions @2 :T.StringMap; # open; backend-declared keys
-}
 
-struct Placement {
-    surface      @0 :T.SurfaceId;
-    rect         @1 :T.Rect;
-    z            @2 :Int32;
-    opacity      @3 :Float32;
-    cornerRadius @4 :T.CornerRadius;
-    transform    @5 :T.SurfaceTransform;
-    extensions   @6 :T.StringMap; # open; backend-declared keys
-}
 
-struct ChromeLayer {
-    output @0 :T.OutputId;
-    rect @1 :T.Rect;
-    # Tightly packed rows as rect-width * rect-height * bytes-per-pixel
-    # for `format`, first row first. The inline arm carries a strip;
-    # the buffer arm names a shared buffer for a full-screen layer.
-    # An empty payload removes the layer at (output, z).
-    pixels @2 :T.DataHandle;
-    format @3 :T.PixelFormat;
-    # Stacking among chrome layers. Every chrome layer is above every
-    # client surface.
-    z @4 :Int32;
-    # True where the pixels are fully opaque, so the compositor may
-    # skip alpha blending there. The image's alpha is honoured either
-    # way.
-    opaque @5 :Bool;
-    extensions @6 :T.StringMap; # open; backend-declared keys
-    # The layer's own tiles (a dock icon, a menu entry): the shell's
-    # rectangles, so the compositor can report a press on a tile
-    # without knowing what a tile is.
-    tiles @7 :List(ChromeTile);
-}
 
 # One tile of a chrome layer: the shell's own rectangle and id.
-struct ChromeTile {
-    # The shell's own id for the tile (an app index id for a dock
-    # icon). 0 for a tile that launches nothing.
-    id @0 :UInt64;
-    # What the tile is ("app", "separator", ...), for the shell.
-    kind @1 :Text;
-    x @2 :Int32;
-    y @3 :Int32;
-    width @4 :Int32;
-    height @5 :Int32;
-    extensions @6 :T.StringMap; # open; backend-declared keys
-}
 
 # A press on a chrome layer.
-struct ChromeInput {
-    output @0 :T.OutputId;
-    # The tile that was pressed (0 when the press landed on no tile).
-    tileId @1 :UInt64;
-    # The press position, in the layer's own pixels.
-    x @2 :Int32;
-    y @3 :Int32;
-    # The press count: the shell polls, so it can tell a new press
-    # from the one it already handled.
-    serial @4 :UInt64;
-    extensions @5 :T.StringMap; # open; backend-declared keys
-}
