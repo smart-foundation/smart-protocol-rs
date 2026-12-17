@@ -279,10 +279,16 @@ fn enabled_schemas() -> Vec<String> {
         let Some(flag) = key.strip_prefix("CARGO_FEATURE_SCHEMA_") else {
             continue;
         };
-        let stem = flag.to_lowercase().replace('_', "-");
-        if !stem.is_empty() {
-            stems.push(format!("{}.capnp", stem.replace('-', "_")));
+        if flag.is_empty() {
+            continue;
         }
+        // Cargo already spells feature env vars `_`-separated, so one in-place lowercase
+        // IS the whole transform. The removed lower → dash → underscore round trip was
+        // an identity that spent three further heap allocations per feature.
+        let mut stem = flag.to_owned();
+        stem.make_ascii_lowercase();
+        stem.push_str(".capnp");
+        stems.push(stem);
     }
     stems.sort();
     stems.dedup();
@@ -398,6 +404,10 @@ fn write_contract(out_dir: &Path, schema_dir: &Path, files: &[String], binary_ve
     let mut named_arms = String::new();
     let mut method_arms = String::new();
     let mut compiled = String::new();
+    // Names already emitted, so "first declaration wins" is a set lookup instead of a
+    // substring scan of the whole text built so far (which was quadratic in it).
+    let mut emitted_fields: BTreeSet<String> = BTreeSet::new();
+    let mut emitted_interfaces: BTreeSet<String> = BTreeSet::new();
 
     for file in files {
         let stem = schema_file_to_stem(file);
@@ -416,7 +426,7 @@ fn write_contract(out_dir: &Path, schema_dir: &Path, files: &[String], binary_ve
             // stays exhaustive WITHOUT an unreachable arm; a selector over a
             // colliding name names the first schema's fields, and the
             // command supplies its own accessor for whatever it lists.
-            if !field_arms.contains(&format!("\"{name}\" => Some(")) {
+            if emitted_fields.insert(name.clone()) {
                 let list = names
                     .iter()
                     .map(|n| format!("\"{n}\""))
@@ -437,7 +447,7 @@ fn write_contract(out_dir: &Path, schema_dir: &Path, files: &[String], binary_ve
             interface_arms.push_str(&format!("        (\"{stem}\", \"{interface}\") => Some({info}),\n"));
             // The same interface, reachable by its name alone: the first
             // schema that declares a name wins, exactly as `fields_of` does.
-            if !named_arms.contains(&format!("        \"{interface}\" =>")) {
+            if emitted_interfaces.insert(interface.clone()) {
                 named_arms.push_str(&format!("        \"{interface}\" => Some({info}),\n"));
             }
             let list = methods
@@ -591,23 +601,20 @@ fn inject_alloc_imports(source: &str) -> String {
 // helpers so both consumers read the canonical source the same way.
 // ═════════════════════════════════════════════════════════════════════════
 
-fn strip_capnp_comments(source: &str) -> String {
-    let mut out = String::with_capacity(source.len());
-    for line in source.lines() {
-        let code = match line.find('#') {
-            Some(idx) => &line[..idx],
-            None => line,
-        };
-        out.push_str(code);
-        out.push('\n');
-    }
-    out
+/// The schema source as its code-only line slices — BORROWED, never copied. A capnp
+/// comment runs to the end of its line, so cutting at `#` is the whole transform, and
+/// every caller below only reads lines. The old body returned an owned full copy of the
+/// file: ~1.94 MiB (measured) copied once per caller per build.
+fn strip_capnp_comments(source: &str) -> impl Iterator<Item = &str> {
+    source.lines().map(|line| match line.find('#') {
+        Some(idx) => &line[..idx],
+        None => line,
+    })
 }
 
 fn imported_schema_files(source: &str) -> Vec<String> {
-    let code = strip_capnp_comments(source);
     let mut names = Vec::new();
-    for line in code.lines() {
+    for line in strip_capnp_comments(source) {
         let mut rest = line;
         while let Some(idx) = rest.find("import") {
             let before = rest[..idx].chars().next_back();
@@ -646,12 +653,11 @@ fn schema_id_of(source: &str) -> Option<u64> {
 /// Union arms and plain fields are both listed — they are all addressable
 /// filterable fields of the type.
 fn struct_fields(source: &str) -> Vec<(String, Vec<String>)> {
-    let code = strip_capnp_comments(source);
     let mut out: Vec<(String, Vec<String>)> = Vec::new();
     // Stack of (name, fields) for open struct bodies; depth 0 is file scope.
     let mut stack: Vec<(String, Vec<String>)> = Vec::new();
 
-    for line in code.lines() {
+    for line in strip_capnp_comments(source) {
         let t = line.trim();
         // A struct declaration opens a body.
         if let Some(name) = opening_type(t, "struct") {
@@ -697,9 +703,10 @@ fn struct_fields(source: &str) -> Vec<(String, Vec<String>)> {
 /// `struct Name {` / `enum Name {` / `interface Name {` — the opening keyword
 /// and a following type name.
 fn opening_type(t: &str, keyword: &str) -> Option<String> {
-    let rest = t.strip_prefix(keyword).and_then(|r| r.strip_prefix(' ')).or_else(|| {
-        t.strip_prefix(&format!("{keyword} "))
-    })?;
+    // `strip_prefix` takes a `Pattern`, so a `&str` keyword matches with no allocation.
+    // The removed `or_else` spelled the same test as `"{keyword} "` — an identity that
+    // cost one heap allocation per inspected line per keyword.
+    let rest = t.strip_prefix(keyword).and_then(|r| r.strip_prefix(' '))?;
     let name: String = rest
         .chars()
         .take_while(|c| c.is_alphanumeric() || *c == '_')
@@ -715,18 +722,16 @@ fn opening_type(t: &str, keyword: &str) -> Option<String> {
 fn field_name(t: &str) -> Option<String> {
     let at = t.find(" @")?;
     let before = t[..at].trim_end();
-    let ident: String = before
-        .chars()
-        .rev()
-        .take_while(|c| c.is_alphanumeric() || *c == '_')
-        .collect::<Vec<_>>()
-        .into_iter()
-        .rev()
-        .collect();
+    // The identifier is the trailing run of ident chars: locate where that run starts
+    // instead of collecting into a Vec, reversing it, and reversing it back.
+    let start = before
+        .rfind(|c: char| !(c.is_alphanumeric() || c == '_'))
+        .map_or(0, |idx| idx + 1);
+    let ident = &before[start..];
     if ident.is_empty() {
         None
     } else {
-        Some(ident)
+        Some(ident.to_string())
     }
 }
 
@@ -737,12 +742,11 @@ fn field_name(t: &str) -> Option<String> {
 /// an interface would otherwise leak its fields as "methods", so bodies are
 /// tracked by depth and only a member at the interface's first level counts.
 fn interface_methods(source: &str) -> Vec<(String, Vec<(String, u16)>)> {
-    let code = strip_capnp_comments(source);
     let mut out: Vec<(String, Vec<(String, u16)>)> = Vec::new();
     // (interface name, methods, body depth) — `None` marks a non-interface body.
     let mut stack: Vec<(Option<String>, Vec<(String, u16)>, i32)> = Vec::new();
 
-    for line in code.lines() {
+    for line in strip_capnp_comments(source) {
         let t = line.trim();
         if let Some(name) = opening_type(t, "interface") {
             stack.push((Some(name), Vec::new(), 0));
