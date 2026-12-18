@@ -1,0 +1,80 @@
+name: gate
+
+# The bindings repo's gate: the contract's own parser-only validator, plus the
+# capnp compiler over the vendored schema copy this repo ships. Nothing here
+# runs a cargo build. The published-build proof is a separate, deliberate run
+# (see docs/PUBLISHING.md), and the box rule is one scoped crate at a time,
+# never a workspace-wide build.
+#
+# The validator (rules E1-E18 over a real parser) lives in
+# smart-protocol-official, which owns the canonical schema tree. This workflow
+# checks that tree out beside this one, so the bindings are gated by the SAME
+# parser that gates the contract:
+#
+#   1. scripts/validate.py passes on the canonical tree
+#   2. every vendored .capnp compiles — batches of ten, one process per batch
+#      (the owner's compile rule: no single 90-file capnp invocation)
+#   3. the vendored copy is byte-identical to the canonical tree, so a stale
+#      vendored schema cannot ship silently
+#
+# Step 3 is red until smart-protocol-official's local commits are pushed as
+# well. That is the intended signal, not noise: the vendored copy must follow
+# the canonical tree, and a red step 3 is exactly "the canonical tree moved
+# and this repo has not caught up yet".
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  contract-gate:
+    name: contract-gate (validator, vendored schema)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout the bindings
+        uses: actions/checkout@v4
+        with:
+          path: bindings
+
+      - name: Checkout the canonical contract tree
+        uses: actions/checkout@v4
+        with:
+          repository: smart-foundation/smart-protocol-official
+          ref: master
+          path: official
+
+      - name: capnp toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y capnproto
+          capnp --version
+
+      - name: E1-E18 over the real parser (canonical tree)
+        run: python3 official/scripts/validate.py
+
+      - name: Every vendored schema compiles (ten at a time, one process each)
+        run: |
+          mapfile -t files < <(find bindings/schema -name '*.capnp' | sort)
+          echo "Compiling ${#files[@]} vendored schemas in batches of ten, one process per batch..."
+          for ((i = 0; i < ${#files[@]}; i += 10)); do
+            batch=("${files[@]:i:10}")
+            if ! capnp compile -o - -I bindings/schema "${batch[@]}" > /dev/null; then
+              echo "FAIL: ${batch[*]}"
+              exit 1
+            fi
+            echo "OK ${#batch[@]}: ${batch[0]} .. ${batch[-1]}"
+          done
+
+      - name: The vendored schema is the canonical tree, byte for byte
+        run: |
+          if diff -rq official/schema bindings/schema; then
+            echo "vendor check: the vendored schema matches the canonical tree"
+          else
+            echo "::error::the vendored schema differs from smart-protocol-official@master. Regenerate the vendored copy from the canonical tree and commit it."
+            exit 1
+          fi
