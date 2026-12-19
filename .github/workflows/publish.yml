@@ -2,21 +2,37 @@ name: publish
 
 # Publish the contract crate to crates.io.
 #
-# HOW THIS WORKS: crates.io "trusted publishing". The workflow proves who it is
-# to crates.io with a short-lived OIDC token minted by GitHub, so there is no
-# long-lived secret in this repository and nothing to leak or rotate. crates.io
-# is told, once, that this repository and this workflow are allowed to publish
-# the `smart-protocol` crate; after that, every tagged release publishes
-# itself.
+# TWO THINGS LIVE HERE, on purpose:
 #
-# ONCE crates.io IS SET UP, `cargo publish` needs no token at all. Until the
-# trusted publisher is registered on crates.io, this workflow fails with a
-# clear message rather than silently doing nothing.
+# 1. The verification build. On every tag, the crate is packaged and built
+#    with NO capnp binary on the runner and no schema tree outside the
+#    package, because that is the promise the published crate makes: it
+#    carries the canonical schemas and the capnp compiler's own intermediate
+#    representation, so it builds in a crates.io sandbox. This step never
+#    touches the network registry and never needs a credential.
 #
-# The crate's own proof that it builds without a capnp binary and without a
-# schema tree outside the package is in docs/PUBLISHING.md. The verification
-# build runs here too: cargo publish --dry-run compiles the package in an
-# environment that has no capnp binary and no sibling schema tree.
+# 2. The publish itself, by TRUSTED PUBLISHING. The workflow proves who it
+#    is to crates.io with a short-lived OIDC token minted by GitHub, so there
+#    is no long-lived secret in this repository and nothing to leak or
+#    rotate. crates.io is told, once, that this repository and this workflow
+#    may publish the `smart-protocol` crate; after that, a manual dispatch
+#    publishes it with no token anywhere.
+#
+# WHY THE PUBLISH IS A MANUAL DISPATCH AND NOT THE TAG ITSELF: until
+# crates.io has this repository registered as a trusted publisher, a tag
+# would fail with "no token found" — a red build that says nothing about
+# the crate. Once the trusted publisher is registered on crates.io, change
+# the trigger below to `push: tags: ['v*']` and every tag publishes itself.
+#
+# SETUP, ONCE, ON CRATES.IO (the only human step in the whole chain):
+#   1. sign in to crates.io with the GitHub account that owns the crate
+#   2. open the crate's page -> Settings -> Trusted Publishers
+#   3. add a publisher: owner "smart-foundation", repository
+#      "smart-protocol-rs", workflow "publish.yml", environment empty
+#   4. dispatch this workflow with dry_run = false
+#
+# The crate's own proof that it builds without a capnp binary is in
+# docs/PUBLISHING.md; this workflow repeats it on every tag.
 
 on:
   push:
@@ -25,7 +41,7 @@ on:
   workflow_dispatch:
     inputs:
       dry_run:
-        description: 'Run the publish as a dry run only (no upload)'
+        description: 'Verify only (default), or upload to crates.io'
         required: false
         default: 'true'
         type: boolean
@@ -61,8 +77,12 @@ jobs:
             echo "::error::a capnp binary is present on this runner; the verification build would prove nothing. Remove it and re-run."
             exit 1
           fi
+          cargo package --locked
           cargo publish --dry-run --locked
 
-      - name: Publish
-        if: ${{ github.event_name != 'workflow_dispatch' || !inputs.dry_run }}
-        run: cargo publish --locked
+      - name: Publish to crates.io
+        if: ${{ github.event_name == 'workflow_dispatch' && !inputs.dry_run }}
+        run: |
+          set -uo pipefail
+          echo "Publishing with trusted publishing: crates.io must have this repository registered as a trusted publisher for the crate, or this step fails with an honest message from crates.io."
+          cargo publish --locked
