@@ -40,6 +40,10 @@ include = [
     "schema/*.capnp",
     "codegen/*.bin",
     "README.md",
+    # The BUSL-1.1 text itself travels with the crate. The licence is not a
+    # name in the metadata only: a user who installs this must be able to read
+    # the Additional Use Grant, the Change Date and the Change License.
+    "LICENSE",
     "LICENSE-MIT",
     "LICENSE-APACHE",
 ]
