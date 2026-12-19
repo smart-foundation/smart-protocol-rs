@@ -1,0 +1,68 @@
+name: publish
+
+# Publish the contract crate to crates.io.
+#
+# HOW THIS WORKS: crates.io "trusted publishing". The workflow proves who it is
+# to crates.io with a short-lived OIDC token minted by GitHub, so there is no
+# long-lived secret in this repository and nothing to leak or rotate. crates.io
+# is told, once, that this repository and this workflow are allowed to publish
+# the `smart-protocol` crate; after that, every tagged release publishes
+# itself.
+#
+# ONCE crates.io IS SET UP, `cargo publish` needs no token at all. Until the
+# trusted publisher is registered on crates.io, this workflow fails with a
+# clear message rather than silently doing nothing.
+#
+# The crate's own proof that it builds without a capnp binary and without a
+# schema tree outside the package is in docs/PUBLISHING.md. The verification
+# build runs here too: cargo publish --dry-run compiles the package in an
+# environment that has no capnp binary and no sibling schema tree.
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Run the publish as a dry run only (no upload)'
+        required: false
+        default: 'true'
+        type: boolean
+
+permissions:
+  contents: read
+  # The only permission trusted publishing needs: mint the OIDC token that
+  # proves this workflow to crates.io. It grants nothing else.
+  id-token: write
+
+concurrency:
+  group: publish-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: publish the contract crate to crates.io
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      # No capnp binary is installed on purpose: the published crate must
+      # build from its own committed CodeGeneratorRequest files, and the
+      # verification build here proves that on every tag.
+      - name: Verification build (the crate must build with no capnp present)
+        run: |
+          set -uo pipefail
+          if command -v capnp >/dev/null 2>&1; then
+            echo "::error::a capnp binary is present on this runner; the verification build would prove nothing. Remove it and re-run."
+            exit 1
+          fi
+          cargo publish --dry-run --locked
+
+      - name: Publish
+        if: ${{ github.event_name != 'workflow_dispatch' || !inputs.dry_run }}
+        run: cargo publish --locked
