@@ -43,9 +43,9 @@
 //!   * the DEFAULT path reads the packaged `schema/` tree (the crate is
 //!     self-sufficient — nothing outside the package is needed);
 //!   * the `codegen` path reads `$SMART_SCHEMA_DIR` if set (hermetic /
-//!     vendored builds), then the packaged `schema/` tree, then
-//!     `<manifest dir>/../smart-protocol-official/schema`, then the documented
-//!     absolute path `/home/lufuno/smart/smart-protocol-official/schema`.
+//!     vendored builds; a set-but-wrong value is a loud failure), then the
+//!     packaged `schema/` tree, then
+//!     `<manifest dir>/../smart-protocol-official/schema`.
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -157,15 +157,28 @@ fn packaged_schema_dir(manifest_dir: &Path) -> PathBuf {
 
 /// The schema directory of the DEVELOPMENT path (candidate order mirrors the
 /// sibling implementation's).
+///
+/// A set-but-wrong `SMART_SCHEMA_DIR` is a loud failure, not a silent
+/// fallback: a build that quietly used a different schema revision than the
+/// one the caller named is worse than a build that stops. No machine's
+/// absolute path lives in this crate: a published package must not name one
+/// person's directory.
 fn development_schema_dir(manifest_dir: &Path) -> PathBuf {
-    let candidates = match std::env::var_os("SMART_SCHEMA_DIR") {
-        Some(dir) => vec![PathBuf::from(dir)],
-        None => vec![
-            manifest_dir.join(PACKAGED_SCHEMA_DIR),
-            manifest_dir.join("../smart-protocol-official/schema"),
-            PathBuf::from("/home/lufuno/smart/smart-protocol-official/schema"),
-        ],
-    };
+    if let Some(dir) = std::env::var_os("SMART_SCHEMA_DIR") {
+        let path = PathBuf::from(&dir);
+        if path.is_dir() {
+            return path.canonicalize().unwrap_or(path);
+        }
+        panic!(
+            "build.rs: SMART_SCHEMA_DIR is set to {dir:?} but that is not a \
+             directory. Fix the variable or unset it to use the packaged \
+             schema tree."
+        );
+    }
+    let candidates = [
+        manifest_dir.join(PACKAGED_SCHEMA_DIR),
+        manifest_dir.join("../smart-protocol-official/schema"),
+    ];
     for candidate in candidates {
         if let Ok(dir) = candidate.canonicalize() {
             if dir.is_dir() {
@@ -174,9 +187,9 @@ fn development_schema_dir(manifest_dir: &Path) -> PathBuf {
         }
     }
     panic!(
-        "build.rs: cannot find the schema tree (tried: $SMART_SCHEMA_DIR, \
-         <manifest>/schema, <manifest>/../smart-protocol-official/schema, \
-         /home/lufuno/smart/smart-protocol-official/schema)."
+        "build.rs: cannot find the schema tree (tried: \
+         $SMART_SCHEMA_DIR, <manifest>/schema, \
+         <manifest>/../smart-protocol-official/schema)."
     );
 }
 
