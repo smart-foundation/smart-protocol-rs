@@ -3,7 +3,7 @@
 Generated [Cap'n Proto](https://capnproto.org) bindings for the **smart-protocol**
 contract — the one crate that carries the whole contract.
 
-The contract is the design: 89 schemas, 311 interfaces, 52,042 lines, one wire format, zero frozen
+The contract is the design: 90 schemas, 308 interfaces, 51,362 lines, one wire format, zero frozen
 nouns. This crate is the Rust view of it — not a second contract, not a subset, and
 not an implementation of anything. Clients and hosts depend on this crate and on
 nothing else; they never name each other.
@@ -32,17 +32,24 @@ repository and built with the default feature set while `capnp` was absent from
 the network was cut. It built green. The exact commands and output are in
 [`docs/PUBLISHING.md`](docs/PUBLISHING.md).
 
-**Not on crates.io yet** (as of 2026-10-30): publishing is a one-command step
-once a crates.io token exists. The ordered runbook — publish, then switch
-`smart-cli` to a version dependency, then publish `smart-cli` — is in
-[`docs/PUBLISHING.md`](docs/PUBLISHING.md).
+**Released as `v0.1.0` (19 Dec 2026).** The release is published on GitHub with the
+packaged `.crate` attached: https://github.com/smart-foundation/smart-protocol-rs/releases/tag/v0.1.0
+The contract tree itself is released beside it:
+https://github.com/smart-foundation/smart-protocol-official/releases/tag/v0.1.0
+
+**Not on crates.io yet**: that is one command away once a crates.io token exists,
+and the runbook for it is in [`docs/PUBLISHING.md`](docs/PUBLISHING.md). Until
+then the crate installs straight from this repository, no account needed.
 
 ## Using it
 
 ```toml
 [dependencies]
-smart-protocol = { version = "0.1", default-features = false, features = ["std", "schema-network"] }
+smart-protocol = { git = "https://github.com/smart-foundation/smart-protocol-rs", default-features = false, features = ["std", "schema-network"] }
 ```
+
+Once the crate is on crates.io, the same dependency becomes
+`smart-protocol = { version = "0.1", ... }`.
 
 ```rust
 use smart_protocol::schema::network_capnp::network;
