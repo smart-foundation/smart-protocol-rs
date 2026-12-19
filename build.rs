@@ -283,6 +283,14 @@ fn request_capnp_version(manifest_dir: &Path, files: &[String]) -> String {
 /// The schema files of the enabled `schema-*` features, derived from
 /// `CARGO_FEATURE_SCHEMA_*`. `schema-network` -> `network.capnp`; dashes become
 /// underscores (unambiguous: no schema filename contains a dash).
+///
+/// Some feature names are ALIASES for a group of families rather than one
+/// family: `schema-search` covers `system_search` and `runtime_search`, and
+/// the contract tree has no `search.capnp`. The alias table says so
+/// explicitly, so an alias never turns into a file that does not exist and
+/// never panics the build.
+const FEATURE_ALIASES: &[(&str, &[&str])] = &[("search", &["system_search", "runtime_search"])];
+
 fn enabled_schemas() -> Vec<String> {
     let mut stems: Vec<String> = Vec::new();
     for (key, value) in std::env::vars() {
@@ -300,6 +308,12 @@ fn enabled_schemas() -> Vec<String> {
         // an identity that spent three further heap allocations per feature.
         let mut stem = flag.to_owned();
         stem.make_ascii_lowercase();
+        if let Some((_, families)) = FEATURE_ALIASES.iter().find(|(name, _)| *name == stem) {
+            for family in *families {
+                stems.push(format!("{family}.capnp"));
+            }
+            continue;
+        }
         stem.push_str(".capnp");
         stems.push(stem);
     }

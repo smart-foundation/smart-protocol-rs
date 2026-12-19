@@ -114,7 +114,10 @@ schema-contacts = []
 schema-calendar = []
 schema-speech = []
 schema-translation = []
-schema-search = []
+# `search` is not one family in the contract tree: it is `system_search` and
+# `runtime_search`. The feature stays (its name is public now), and build.rs
+# expands it to the two real families, so enabling it no longer panics.
+schema-search = ["schema-system-search", "schema-runtime-search"]
 schema-session = []
 schema-screenlock = []
 schema-accessibility = []

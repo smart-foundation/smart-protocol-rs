@@ -1,0 +1,16 @@
+# Build policy for this low-memory workstation.
+# The box froze twice under default parallelism (one rustc per core, each
+# holding a large working set on this dependency tree). The cap is FOUR
+# concurrent jobs — the owner's own decision on 9 Dec 2026 ("it can use 4
+# jobs, i have 12 cores, 4 sweet spot"). Do NOT lower it back to 2 for
+# safety and do NOT widen it past 4 without the owner's word; the freeze
+# came from 12-way parallelism, not 4. See smart-lib-ng/.cargo/config.toml
+# for the full reasoning.
+[build]
+jobs = 4
+rustc-wrapper = '/home/lufuno/.local/bin/sccache'
+
+# Incremental makes every compilation non-cacheable; see the note in
+# smart-lib-ng/.cargo/config.toml.
+[env]
+CARGO_INCREMENTAL = "0"

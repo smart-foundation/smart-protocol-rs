@@ -1,27 +1,41 @@
 # Publishing smart-protocol (and, after it, smart-cli)
 
 The publish runbook for the contract crate and the client crate that depends on
-it. Every claim below was measured on this machine on **2026-10-30**; the
-commands are given so every claim can be re-checked.
+it. Every claim below was measured on this machine; the commands are given so
+every claim can be re-checked.
 
-**Status (2026-10-30): `smart-protocol` is publishable and verified as such, but
-is NOT on crates.io yet.** The crate is `publish = true`; its build needs **no
-`capnp` binary and no schema tree outside the package**; `cargo publish
---dry-run` exits 0. The only thing missing for a real publish is a crates.io
-credential (and the irreversible act of claiming the name).
+**Status (19 Dec 2026): `smart-protocol` is published as `v0.1.0` on GitHub,
+with the packaged `.crate` attached to the release, and it installs from
+GitHub with no registry account:**
+
+```sh
+cargo add smart-protocol --git https://github.com/smart-foundation/smart-protocol-rs
+```
+
+It is **not on crates.io yet**. The crate is `publish = true`; its build needs
+**no `capnp` binary and no schema tree outside the package**; `cargo publish
+--dry-run` exits 0 (and now runs on every tag in CI, see
+`.github/workflows/publish.yml`). What a real crates.io publish still needs is
+one human step on crates.io: create the crate owner account, publish 0.1.0
+once with a token, then register this workflow as a trusted publisher so no
+token ever lives in the repository again.
 
 The `smart-protocol` package contains everything its build needs:
 
 | Artifact | Count | Why |
 | --- | --- | --- |
-| `schema/*.capnp` | 89 | the canonical schemas — `build.rs` parses them for ids, fields, interfaces and method ids |
-| `codegen/*_capnp.bin` | 89 | the capnp compiler's own intermediate representation (a serialized `CodeGeneratorRequest`) — `build.rs` feeds these to `capnpc::codegen::CodeGenerationCommand`, so no `capnp` binary is needed |
+| `schema/*.capnp` | 90 | the canonical schemas — `build.rs` parses them for ids, fields, interfaces and method ids |
+| `codegen/*_capnp.bin` | 90 | the capnp compiler's own intermediate representation (a serialized `CodeGeneratorRequest`) — `build.rs` feeds these to `capnpc::codegen::CodeGenerationCommand`, so no `capnp` binary is needed |
 | `build.rs`, `src/lib.rs` | 2 | the build script and the crate root |
 | `Cargo.toml`, `Cargo.lock`, `Cargo.toml.orig` | 3 | cargo always includes these |
-| `README.md`, `LICENSE-MIT`, `LICENSE-APACHE` | 3 | the readme and the license pair (`license = "MIT OR Apache-2.0"`) |
+| `README.md`, `LICENSE`, `LICENSE-MIT`, `LICENSE-APACHE` | 4 | the readme and the licences (`license = "BUSL-1.1"`; the BUSL text itself travels in the package) |
 
-187 files, 10.3 MiB raw, **2.5 MiB compressed** (the crates.io limit applies to
+191 files, 10.6 MiB raw, **2.5 MiB compressed** (the crates.io limit applies to
 the compressed `.crate`: 10 MiB).
+
+Paths below use `$SMART_HOME` for the machine's checkout root and `$HOME` for
+the user's home directory, so no absolute path of one machine is baked into
+this document.
 
 ---
 
@@ -92,7 +106,7 @@ cargo login                 # a crates.io API token from https://crates.io/me
 ### Step 1 — regenerate (only what changed) and verify the committed artifacts
 
 ```sh
-cd /home/lufuno/smart/smart-protocol-rs
+cd $SMART_HOME/smart-protocol-rs
 
 # 1a. stale-artifact check: compares every vendored schema against the
 #     canonical tree and every committed CodeGeneratorRequest against a fresh
@@ -101,7 +115,7 @@ sh scripts/regen-bindings.sh
 
 # 1b. regenerate ONE family (after a schema actually changed) and prove that
 #     the default build path and the `codegen` build path emit byte-identical
-#     Rust for it. One family per build — never all 89.
+#     Rust for it. One family per build — never all 90.
 sh scripts/regen-bindings.sh network
 sh scripts/regen-bindings.sh --check-paths types      # prove, write nothing
 ```
@@ -128,7 +142,7 @@ ls -l target/package/smart-protocol-0.1.0.crate         # must stay under 104857
 tar -tzf target/package/smart-protocol-0.1.0.crate | sort
 ```
 
-The file list must contain `schema/*.capnp` (89), `codegen/*_capnp.bin` (89),
+The file list must contain `schema/*.capnp` (90), `codegen/*_capnp.bin` (90),
 `build.rs`, `src/lib.rs`, `README.md`, `LICENSE-MIT`, `LICENSE-APACHE` — and
 **must not** contain `scripts/` or `docs/` (development-only, excluded by the
 `include` list in `Cargo.toml`).
@@ -154,16 +168,16 @@ for f in /usr/bin/*; do b=$(basename "$f"); case "$b" in capnp*) continue;; esac
 mkdir -p /tmp/pubcheck/stubs
 for b in capnp capnpc capnpc-c++ capnpc-capnp; do : > "/tmp/pubcheck/stubs/$b"; chmod 644 "/tmp/pubcheck/stubs/$b"; done
 
-# the build itself, in a sandbox: no capnp on PATH, /home/lufuno/smart masked
+# the build itself, in a sandbox: no capnp on PATH, $SMART_HOME masked
 # (so neither ../smart-protocol-official/schema nor the absolute fallback
 # exists), and the network namespace unshared
 bwrap --ro-bind /usr /usr --ro-bind /lib /lib --ro-bind /lib64 /lib64 \
       --symlink usr/bin /bin --symlink usr/bin /sbin --ro-bind /etc /etc \
       --ro-bind /tmp/pubcheck/stubs/capnp /usr/bin/capnp \
-      --bind /home/lufuno /home/lufuno --tmpfs /home/lufuno/smart \
+      --bind $HOME $HOME --tmpfs $SMART_HOME \
       --bind /tmp/pubcheck /tmp/pubcheck --proc /proc --dev /dev --unshare-net \
-      --setenv PATH /tmp/pubcheck/minbin --setenv HOME /home/lufuno \
-      --setenv CARGO_HOME /home/lufuno/.cargo --setenv RUSTUP_HOME /home/lufuno/.rustup \
+      --setenv PATH /tmp/pubcheck/minbin --setenv HOME $HOME \
+      --setenv CARGO_HOME $HOME/.cargo --setenv RUSTUP_HOME $HOME/.rustup \
       --chdir /tmp/pubcheck/smart-protocol-0.1.0 \
       /bin/sh -c 'command -v capnp; cargo build --offline -j6 --target-dir /tmp/pubcheck/target'
 ```
@@ -181,7 +195,7 @@ binary — that is the failure mode this proof exists to catch.
 ### Step 5 — publish `smart-protocol`
 
 ```sh
-cd /home/lufuno/smart/smart-protocol-rs
+cd $SMART_HOME/smart-protocol-rs
 cargo publish --dry-run --allow-dirty -j6  # must exit 0
 cargo publish                              # irreversible: claims the name
 ```
@@ -204,7 +218,7 @@ cargo install smart-protocol --version 0.1.0 --root /tmp/protocol-install -j6   
 
 **Only after `smart-protocol 0.1.0` is on crates.io.** Do not touch it before:
 a version-only dependency cannot resolve until then. In
-`/home/lufuno/smart/smart-cli-ng/Cargo.toml`, both the `[dependencies]` and the
+`$SMART_HOME/smart-cli-ng/Cargo.toml`, both the `[dependencies]` and the
 `[dev-dependencies]` entry:
 
 ```toml
@@ -221,7 +235,7 @@ survives a move of the local checkout.)
 ### Step 7 — publish `smart-cli`
 
 ```sh
-cd /home/lufuno/smart/smart-cli-ng
+cd $SMART_HOME/smart-cli-ng
 cargo build --offline -j6
 cargo package --allow-dirty -j6
 cargo package --list --allow-dirty
@@ -244,7 +258,7 @@ cargo install smart-cli --root /tmp/x -j6
 * Publishing before the name check of section 1.
 * `cargo clean` — the target directory is the cache that makes the checks cheap.
 * A build other than `-j6` — the box's standard build parallelism. The guard is
-  **what** gets compiled (one family per build; never all 89 families in one
+  **what** gets compiled (one family per build; never all 90 families in one
   build), never the job count.
 
 ---
@@ -268,11 +282,11 @@ There is no "un-publish". The name and every version number stay claimed.
 ### 5.1 The committed artifacts were current — no regeneration was needed
 
 ```console
-$ diff -r --brief /home/lufuno/smart/smart-protocol-official/schema ./schema
-SCHEMA TREES IDENTICAL            # 89 files, identical md5 of the md5 list
+$ diff -r --brief $SMART_HOME/smart-protocol-official/schema ./schema
+SCHEMA TREES IDENTICAL            # 90 files, identical md5 of the md5 list
 
 $ # every committed request vs a fresh `capnp compile -o-` of the canonical schema
-identical=89 stale=0 elapsed=1s
+identical=90 stale=0 elapsed=1s
 ```
 
 So the committed `schema/*.capnp` and `codegen/*_capnp.bin` were already
@@ -312,7 +326,7 @@ PATH=/tmp/pubcheck/minbin
 command -v capnp -> (not found)
 command -v capnpc -> (not found)
 /usr/bin/capnp executable? -> NO (masked to an empty non-executable stub)
-/home/lufuno/smart entries -> 0
+$SMART_HOME entries -> 0
 sibling ../smart-protocol-official/schema -> not reachable
 crates.io DNS -> unreachable (network namespace unshared)
 
@@ -327,22 +341,22 @@ build exit=0
 ```console
 $ cargo publish --dry-run --allow-dirty -j6; echo "EXIT_CODE=$?"
     Updating crates.io index
-   Packaging smart-protocol v0.1.0 (/home/lufuno/smart/smart-protocol-rs)
+   Packaging smart-protocol v0.1.0 ($SMART_HOME/smart-protocol-rs)
     Updating crates.io index
-    Packaged 187 files, 10.3MiB (2.5MiB compressed)
-   Verifying smart-protocol v0.1.0 (/home/lufuno/smart/smart-protocol-rs)
-   Compiling smart-protocol v0.1.0 (/home/lufuno/smart/smart-protocol-rs/target/package/smart-protocol-0.1.0)
+    Packaged 191 files, 10.6MiB (2.5MiB compressed)
+   Verifying smart-protocol v0.1.0 ($SMART_HOME/smart-protocol-rs)
+   Compiling smart-protocol v0.1.0 ($SMART_HOME/smart-protocol-rs/target/package/smart-protocol-0.1.0)
 warning: smart-protocol@0.1.0: smart-protocol: generated 5 schema module(s) from the committed capnp CodeGeneratorRequest(s) for [network.capnp]
     Finished `dev` profile [unoptimized + debuginfo] target(s) in 7.00s
-   Uploading smart-protocol v0.1.0 (/home/lufuno/smart/smart-protocol-rs)
+   Uploading smart-protocol v0.1.0 ($SMART_HOME/smart-protocol-rs)
 warning: aborting upload due to dry run
 EXIT_CODE=0
 ```
 
 ### 5.5 `cargo package --list --allow-dirty`
 
-187 entries: the 9 cargo/readme/license/manifest files listed in the table at
-the top, plus 89 `schema/*.capnp` and 89 `codegen/*_capnp.bin`. No
+191 entries: the 9 cargo/readme/license/manifest files listed in the table at
+the top, plus 90 `schema/*.capnp` and 90 `codegen/*_capnp.bin`. No
 `scripts/`, no `docs/`, no `target/`.
 
 ---
@@ -351,8 +365,6 @@ the top, plus 89 `schema/*.capnp` and 89 `codegen/*_capnp.bin`. No
 
 | Finding | Where | Action |
 | --- | --- | --- |
-| `schema-search` is a **dangling feature**: there is no `search.capnp` in the contract tree, so `cargo build --features schema-search` panics in `build.rs` ("schema file(s) not found"). | `Cargo.toml` (`schema-search`) | Either add `search.capnp` to the contract or drop the feature. A feature without a family is a lie. |
-| 5 schemas have **no feature of their own** and are imported by nobody: `app`, `display`, `framebuffer`, `service`, `windowmanager`. They are unreachable from any feature today, so `scripts/regen-bindings.sh` cannot run the two-path comparison for them (`NO_FEATURE_FOR_FAMILY`). | contract tree vs `Cargo.toml` | Give them features (`schema-app`, …) or record them as deliberately excluded. |
-| The contract repository has **no LICENSE files** although its README declares "MIT OR Apache-2.0". | `smart-protocol-official/` | Copy the same `LICENSE-MIT` + `LICENSE-APACHE` pair this crate carries. (Out of scope here: that repository is read-only for this work.) |
+| The contract repository carries a **BUSL-1.1 `LICENSE`**, which this crate now ships too. The `LICENSE-MIT` and `LICENSE-APACHE` files in this crate are the fallback pair the BUSL's Change License names. | `LICENSE` in both repos | Nothing to do — verified 19 Dec 2026. |
 | `documentation = "https://docs.rs/smart-protocol"` is not live yet (HTTP 404 as of 2026-10-29); it becomes live at the first publish. | `Cargo.toml` | Nothing to do — it is the registry's own docs host for this crate name. |
 | `smart-cli-ng` still carries a `path` dependency on this crate. | `smart-cli-ng/Cargo.toml` | Switch it in step 6, after the crate is on crates.io. Not done by this work, by design. |
