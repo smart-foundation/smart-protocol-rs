@@ -8,7 +8,11 @@
 # for the full reasoning.
 [build]
 jobs = 4
-rustc-wrapper = '/home/lufuno/.local/bin/sccache'
+# The sccache wrapper is deliberately NOT set here: that path belongs to one
+# machine, and this file is tracked, so it travels to every CI runner and
+# breaks the build there (a rustc wrapper that does not exist is a hard
+# error: "could not execute process .../sccache"). The wrapper is set
+# machine-locally in $CARGO_HOME/config.toml.
 
 # Incremental makes every compilation non-cacheable; see the note in
 # smart-lib-ng/.cargo/config.toml.
